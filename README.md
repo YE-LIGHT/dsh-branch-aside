@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.svg" width="96" height="96" alt="dsh-branch-aside 图标">
+<img src="icon.png" width="96" height="96" alt="dsh-branch-aside 图标">
 
 # dsh-branch-aside
 
@@ -29,7 +29,7 @@
 
 <br>
 
-<img src="docs/branch-list.png" alt="旁支清单弹层" width="552">
+<img src="docs/branch-list.png" alt="旁支清单弹层" width="800">
 
 **旁支清单：打开、多选归档、恢复、从最后一轮新建**
 
