@@ -3,58 +3,58 @@
 
 # dsh-branch-aside
 
-A [DeepSeek Harness](https://github.com/deepseek-ai) client plugin that opens a follow-up conversation in the **right sidebar** as a snapshot branch, so the main chat keeps advancing while you explore a side question.
+给 [DeepSeek Harness](https://github.com/deepseek-ai) 的每条已完成回答加一个「旁支追问」：从该轮分叉出一个独立会话，在**右侧边栏**打开。主对话保持在中间可继续输入，不被分支打断。
 
-## Features
+A DSH client plugin that opens a follow-up conversation in the right sidebar as a snapshot branch.
 
-- **Branch from any answer**: hover a finished assistant message and click the split-pane icon.
-- **Right-side panel**: the branch opens beside the main chat instead of replacing it.
-- **Auto title**: `旁支 · <parent title>`, then ` · <first question>` after the first message.
-- **Branch list**: the header entry works in every session; multi-select archive, unarchive, open, or create a branch from the latest turn.
-- **Archive**: archives the branch session and closes its tag. Running branches are rejected by the host, so stop them first.
-- **Full tools**: the branch is a normal DSH session and can use every tool.
+## 功能
 
-## Install
+- **从任意回答分叉**：悬停已完成的回答，点操作栏里的分栏图标。
+- **右侧面板**：分支在右栏打开，不替换主对话。
+- **自动标题**：`旁支 · 父标题`；在分支里发出第一个问题后，追加 ` · 问题摘要`。
+- **旁支清单**：每个会话顶部都有入口；支持多选归档、取消归档、打开、从最后一轮新建。
+- **归档**：归档分支并关闭对应标签；运行中的分支会被宿主拒绝，先停止再归档。
+- **完整工具**：分支是普通 DSH 会话，可用全部工具。
 
-Requires DSH 0.2.x (desktop or web profile).
+## 安装
 
-1. Put this package in a stable directory.
-2. In your profile's `package.json`:
-   - add `"dsh-branch-aside": "link:<path-to-this-package>"` to `dependencies`;
-   - add `"dsh-branch-aside"` to `dsh.profile.bundles`.
-3. Make sure `node_modules/dsh-branch-aside` points at the package (a `link:` dependency or a junction/symlink).
-4. Restart DSH (or refresh the window).
+需要 DSH 0.2.x（desktop 或 web profile）。
 
-No build step: `client.js` is plain JavaScript.
+1. 把本包放到一个固定目录。
+2. 在 profile 的 `package.json` 里：
+   - `dependencies` 加 `"dsh-branch-aside": "link:<本包路径>"`；
+   - `dsh.profile.bundles` 加 `"dsh-branch-aside"`。
+3. 确保 `node_modules/dsh-branch-aside` 指向本包（`link:` 依赖或 junction/symlink 均可）。
+4. 重启 DSH（或刷新窗口）。
 
-## Usage
+没有构建步骤：`client.js` 是纯 JavaScript。
 
-1. Hover a finished answer, click the split-pane icon next to copy.
-2. The branch opens in the right sidebar; ask follow-ups there.
-3. The branch automatically gets `旁支 · <parent title>`; its first new question is appended as a summary.
-4. Use the header **旁支** entry to see all branches, archive several at once, restore them, or create a new one from the latest completed turn.
+## 使用
 
-## Limitations
+1. 悬停任意一条已完成回答，点复制按钮旁的分栏图标。
+2. 分支在右侧边栏打开，可以继续提问、使用工具。
+3. 分支自动命名为 `旁支 · 父标题`；首条新问题会追加为标题摘要。
+4. 顶部「旁支」入口可以查看全部分支、批量归档/恢复，或从最后一轮新建。
 
-- The branch is a **snapshot**: later content in the main chat is not synchronized, and branch answers do not flow back automatically.
-- To bring something back, copy it into the main composer (or `@`-reference the branch session).
-- A running branch cannot be archived; stop it first.
-- Branch detection uses the session title prefix, so manually renamed branches may drop out of the list.
+## 限制
 
-## Tools
+- 分支是**一次性快照**：主线之后的内容不会同步进来，分支的回答也不会自动回到主线。
+- 要带回内容：复制到主输入框，或在主输入框用 `@` 引用该分支会话。
+- 运行中的分支不能归档，先停止。
+- 分支识别依赖标题前缀，手动改过名的分支可能不再出现在清单里。
 
-`cleanup-archived-branches.mjs` removes archived test branches after you fully quit DSH. It moves session directories to `~/.dsh/.trash-sessions/<timestamp>/` and updates `workspace.json`.
+## 工具
+
+`cleanup-archived-branches.mjs` 用于在完全退出 DSH 后清理归档的测试分支：把会话目录移到 `~/.dsh/.trash-sessions/<时间戳>/`，并同步更新 `workspace.json`。
 
 ```bat
-node cleanup-archived-branches.mjs              :: dry run, list matches
-node cleanup-archived-branches.mjs --apply      :: move files and update the index
-node cleanup-archived-branches.mjs --apply --parent-title "Old Parent Title"
+node cleanup-archived-branches.mjs              :: 只列清单（dry-run）
+node cleanup-archived-branches.mjs --apply      :: 备份并移走
+node cleanup-archived-branches.mjs --apply --parent-title "旧父标题"
 ```
 
-`--parent-title` is only needed for legacy `Parent (N)` fork titles; branches named `旁支 · ...` are matched by default.
+`--parent-title` 只用于旧命名 `父会话名 (N)`；`旁支 · ...` 开头的分支默认就会匹配。
 
-## License
+## 许可
 
 MIT
-
-
