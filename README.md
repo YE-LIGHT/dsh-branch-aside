@@ -10,10 +10,10 @@
 从该轮分叉出一个独立会话，在 **右侧边栏** 打开。
 主对话保持在中间继续输入，分支随时来去，互不干扰。
 
-[![Release](https://img.shields.io/github/v/release/YE-LIGHT/dsh-branch-aside?style=flat-square&label=%E7%89%88%E6%9C%AC&color=1b3a5c)](https://github.com/YE-LIGHT/dsh-branch-aside/releases)
-[![License](https://img.shields.io/github/license/YE-LIGHT/dsh-branch-aside?style=flat-square&color=1b3a5c)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-0.2.x-7fc4ff?style=flat-square)](#-安装)
-[![Build](https://img.shields.io/badge/%E6%9E%84%E5%BB%BA-%E6%97%A0%E9%9C%80-7fc4ff?style=flat-square)](#-安装)
+[![Release](https://img.shields.io/github/v/release/YE-LIGHT/dsh-branch-aside?style=flat-square&label=%E7%89%88%E6%9C%AC&labelColor=1b3a5c&color=7fc4ff)](https://github.com/YE-LIGHT/dsh-branch-aside/releases)
+[![License](https://img.shields.io/github/license/YE-LIGHT/dsh-branch-aside?style=flat-square&label=%E8%AE%B8%E5%8F%AF&labelColor=1b3a5c&color=7fc4ff)](LICENSE)
+[![DSH](https://img.shields.io/badge/DSH-0.2.x-7fc4ff?style=flat-square&labelColor=1b3a5c)](#-安装)
+[![Build](https://img.shields.io/badge/%E6%9E%84%E5%BB%BA-%E6%97%A0%E9%9C%80-7fc4ff?style=flat-square&labelColor=1b3a5c)](#-安装)
 
 </div>
 
