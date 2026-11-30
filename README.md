@@ -219,6 +219,20 @@ node cleanup-archived-branches.mjs --apply --parent-title "旧父标题"
 - 插件注册了：回答操作栏按钮、会话头部「旁支」入口、右栏标签类型与资源提供者、侧栏底部快捷入口；
 - 调试：`/plugins/events` 可看插件是否加载与版本 rev。
 
+## 🧪 兼容性
+
+DSH 更新很快，插件依赖的客户端契约（slot key / service 方法）可能随版本变化。
+
+- **运行时完整测试**：`0.2.2-rc.3`（desktop），见 [TEST-REPORT.md](TEST-REPORT.md)
+- **静态契约检查**：`0.2.1-rc.5` → `0.2.3-alpha.3` 均通过；旧版本无 sourcemap 的项标 `PARTIAL`
+- 详细矩阵与复跑方法见 [COMPAT.md](COMPAT.md)
+
+升级 DSH 后建议先跑一次：
+
+```bash
+node tools/compat-check.mjs
+```
+
 ## 🐛 问题反馈
 
 遇到 bug、兼容性问题或有功能建议，欢迎直接开 Issue：
