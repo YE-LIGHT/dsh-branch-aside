@@ -1,3 +1,6 @@
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/YE-LIGHT/dsh-branch-aside)](https://github.com/YE-LIGHT/dsh-branch-aside/releases)
+
 # dsh-branch-aside
 
 A [DeepSeek Harness](https://github.com/deepseek-ai) client plugin that opens a follow-up conversation in the **right sidebar** as a snapshot branch, so the main chat keeps advancing while you explore a side question.
@@ -53,3 +56,5 @@ node cleanup-archived-branches.mjs --apply --parent-title "Old Parent Title"
 ## License
 
 MIT
+
+
