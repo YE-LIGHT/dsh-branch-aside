@@ -219,6 +219,29 @@ node cleanup-archived-branches.mjs --apply --parent-title "旧父标题"
 - 插件注册了：回答操作栏按钮、会话头部「旁支」入口、右栏标签类型与资源提供者、侧栏底部快捷入口；
 - 调试：`/plugins/events` 可看插件是否加载与版本 rev。
 
+## 🐛 问题反馈
+
+遇到 bug、兼容性问题或有功能建议，欢迎直接开 Issue：
+
+**https://github.com/YE-LIGHT/dsh-branch-aside/issues**
+
+为了更快定位，开 Issue 时尽量附上：
+
+- DSH 版本（`0.2.2-rc.3` 这类）和本插件版本（`package.json` 的 `version`）；
+- 复现步骤：哪个会话、第几轮回答、点了哪里；
+- 预期行为 vs 实际行为（有截图更好）；
+- 控制台错误：应用菜单 → 开发者工具 → Console，贴关键报错即可。
+
+> 如果内容涉及隐私（会话内容、路径、token 等），请先通过 GitHub 私信联系 [@YE-LIGHT](https://github.com/YE-LIGHT)，不要直接贴到公开 Issue 里。
+
 ## 📄 License
 
 MIT License © 2026 [YE-LIGHT](https://github.com/YE-LIGHT)
+
+---
+
+<div align="center">
+
+**[📦 最新版本](https://github.com/YE-LIGHT/dsh-branch-aside/releases)** · **[📝 更新日志](CHANGELOG.md)** · **[🐛 问题反馈](https://github.com/YE-LIGHT/dsh-branch-aside/issues)**
+
+</div>
