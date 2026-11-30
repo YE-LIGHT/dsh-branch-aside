@@ -242,11 +242,11 @@ node tools/compat-check.mjs
 为了更快定位，开 Issue 时尽量附上：
 
 - DSH 版本（`0.2.2-rc.3` 这类）和本插件版本（`package.json` 的 `version`）；
-- 复现步骤：哪个会话、第几轮回答、点了哪里；
+- 根因；
+- 复现步骤；
 - 预期行为 vs 实际行为（有截图更好）；
 - 控制台错误：应用菜单 → 开发者工具 → Console，贴关键报错即可。
 
-> 如果内容涉及隐私（会话内容、路径、token 等），请先通过 GitHub 私信联系 [@YE-LIGHT](https://github.com/YE-LIGHT)，不要直接贴到公开 Issue 里。
 
 ## 📄 License
 
