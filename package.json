@@ -54,9 +54,15 @@
   "scripts": {
     "build": "node scripts/build-client.mjs",
     "build:minify": "node scripts/build-client.mjs --minify",
-    "prepack": "node scripts/build-client.mjs --minify"
+    "prepack": "node scripts/build-client.mjs --minify",
+    "lint": "eslint src scripts tests",
+    "test": "node --test tests/*.test.mjs",
+    "sbom": "node scripts/gen-sbom.mjs",
+    "verify": "node --check client.js && npm run lint && npm test && npm run sbom"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5"
   }
 }

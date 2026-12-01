@@ -1,0 +1,72 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T11:20:21.269Z",
+    "tools": [
+      {
+        "vendor": "dsh-branch-aside",
+        "name": "gen-sbom",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "dsh-branch-aside",
+      "version": "0.3.0",
+      "purl": "pkg:npm/dsh-branch-aside@0.3.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "@eslint/js",
+      "version": "^10.0.1",
+      "scope": "excluded",
+      "purl": "pkg:npm/@eslint/js@^10.0.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "esbuild",
+      "version": "^0.28.2",
+      "scope": "excluded",
+      "purl": "pkg:npm/esbuild@^0.28.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "eslint",
+      "version": "^9.39.5",
+      "scope": "excluded",
+      "purl": "pkg:npm/eslint@^9.39.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  ]
+}
