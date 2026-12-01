@@ -38,8 +38,7 @@
 ### 从 Release 安装（推荐）
 
 1. 打开 [Releases](https://github.com/YE-LIGHT/dsh-branch-aside/releases)，下载 `dsh-branch-aside-vX.Y.Z.tar.gz`（Windows 也可选 `.zip`）；
-2. 解压到任意目录；
-3. 在 DSH 插件管理器里选择该目录安装（或按你的 profile 方式 link）。
+2. 让DSH帮你装就行。
 
 ### 从源码安装
 
