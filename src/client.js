@@ -53,6 +53,7 @@ window.__ModuleLoader__.load({
 @media (hover: hover){.dsba-action:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}}
 .dsba-action[data-unavailable]{cursor:default;opacity:.4}
 .dsba-action[data-failed]{color:#d9534f}
+.dsba-action-failed{font-size:11px;line-height:16px;color:#d9534f;margin-left:4px;align-self:center}
 @media (hover: hover){.dsba-action[data-unavailable]:hover{background:transparent;color:var(--dsw-alias-label-tertiary)}}
 .dsba-footer{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:none;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer}
 .dsba-footer svg{width:14px;height:14px}
@@ -258,7 +259,8 @@ window.__ModuleLoader__.load({
             'aria-disabled': available ? undefined : true,
             'data-unavailable': available ? undefined : '',
             onClick,
-          }, h(BranchIcon)))
+          }, h(BranchIcon)),
+          failed ? h('span', { key: 'failed', className: 'dsba-action-failed', role: 'status' }, conversationText(t, 'action.failed')) : null)
       }
 
       function BranchActionFallback(props) {
@@ -375,17 +377,10 @@ window.__ModuleLoader__.load({
       const selections = new Map()
       const selectionMode = new Set()
       const openState = new Map()
-      const listeners = new Set()
       let scheduled = false
       let applying = false
       let lastSync = 0
       let observer = null
-
-      function notify() {
-        for (const listener of listeners) {
-          try { listener() } catch { /* ignore */ }
-        }
-      }
 
       function schedule() {
         if (scheduled || typeof document === 'undefined') return
@@ -412,7 +407,6 @@ window.__ModuleLoader__.load({
         if (!next) { selectionMode.delete(id); selectionOf(id).clear() }
         try { localStorage.setItem('dsba-fold.v2:' + id, next ? '1' : '0') } catch { /* ignore */ }
         applyOpen(id, next)
-        notify()
         schedule()
       }
 
@@ -885,9 +879,6 @@ window.__ModuleLoader__.load({
         const archivedIds = typeof useWorkspaces === 'function'
           ? useWorkspaces((snapshot) => snapshot.archivedSessionIds)
           : []
-        state.ids = ids
-        state.byId = byId
-        state.archived = new Set(Array.isArray(archivedIds) ? archivedIds : [])
         React.useEffect(() => {
           const stop = (event) => {
             const target = event.target
@@ -934,7 +925,9 @@ window.__ModuleLoader__.load({
           }
         }, [])
         React.useEffect(() => {
-          notify()
+          state.ids = ids
+          state.byId = byId
+          state.archived = new Set(Array.isArray(archivedIds) ? archivedIds : [])
           sync()
           if (observer === null && typeof MutationObserver !== 'undefined') {
             const isRelevant = (node) => {
@@ -1093,7 +1086,7 @@ window.__ModuleLoader__.load({
     }
 
     if (globalThis.__DSBA_TEST_HOOKS__ === true) {
-      globalThis.__DSBA_TEST__ = { parseAddress, addressOf, descendants }
+      globalThis.__DSBA_TEST__ = { parseAddress, addressOf, descendants, branchChildrenOf }
     }
 
     return {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- 删除已无订阅者的 notify/listeners 死代码。
+- Controller 的 state 同步移入 useEffect，避免渲染期改写外部状态。
+- fork 失败除 tooltip/变色外增加可见的状态文本。
+- 新增 branchChildrenOf 测试（标题前缀匹配、subagent 排除），测试总数 8。
+- 版本与 SBOM 同步。
+
 ## 0.3.1
 
 - 清理 0.3.0 删除功能后遗留的死 CSS、函数、组件与 i18n key。

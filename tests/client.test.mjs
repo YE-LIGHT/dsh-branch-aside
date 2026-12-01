@@ -144,3 +144,18 @@ test('descendants terminates on a cyclic parent map', () => {
   const ids = Array.from(api.descendants('a', map), (item) => item.id)
   assert.deepEqual(ids, ['b', 'c'])
 })
+
+
+test('branchChildrenOf groups title-prefixed children and skips subagents', () => {
+  const api = createSandbox(true).__DSBA_TEST__
+  const byId = {
+    p: { id: 'p', displayTitle: 'Parent' },
+    a: { id: 'a', displayTitle: '旁支 · Parent · question' },
+    b: { id: 'b', displayTitle: 'Parent (2)' },
+    c: { id: 'c', displayTitle: 'Other' },
+    d: { id: 'd', displayTitle: '旁支 · Parent · sub', origin: 'subagent' },
+  }
+  const ids = ['p', 'a', 'b', 'c', 'd']
+  const children = Array.from(api.branchChildrenOf(ids, byId, 'p'))
+  assert.deepEqual(children, ['a'])
+})
