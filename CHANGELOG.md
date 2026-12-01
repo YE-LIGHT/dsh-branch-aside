@@ -9,3 +9,4 @@ Initial public release.
 - Branch list in every session: multi-select archive, unarchive, open, create from the latest turn.
 - Archiving closes the branch tag; the host rejects archiving a running branch.
 - The branch is a normal DSH session and can use every tool.
+
