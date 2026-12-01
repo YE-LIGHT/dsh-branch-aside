@@ -1,6 +1,6 @@
 {
   "name": "dsh-branch-aside",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "给 DeepSeek Harness 的回答加旁支追问：在右侧边栏打开分叉会话，主对话不被打断。",
   "type": "module",
   "license": "MIT",
@@ -46,5 +46,4 @@
     }
   }
 }
-
 

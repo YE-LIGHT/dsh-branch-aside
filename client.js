@@ -233,7 +233,6 @@ window.__ModuleLoader__.load({
           sessionId,
           ...(atSeq === undefined ? {} : { atSeq }),
         })).then(async (childId) => {
-          try { localStorage.setItem('dsba.parent.' + childId, sessionId) } catch { /* ignore */ }
           try {
             const result = await ctx.sessions.using(
               childId,
@@ -565,7 +564,6 @@ window.__ModuleLoader__.load({
             .catch((error) => { console.warn('[dsh-branch-aside] unarchive failed', error) })
         }
         const openExisting = (id) => {
-          try { localStorage.setItem('dsba.parent.' + id, sessionId) } catch { /* ignore */ }
           try {
             ctx.sidebarRight.openResource(
               addressOf({ childSessionId: id, parentSessionId: sessionId }),
@@ -649,248 +647,6 @@ window.__ModuleLoader__.load({
                 }, busy ? conversationText(t, 'list.archiving') : conversationText(t, 'list.archiveSelected', { count: selected.size })))))
         return typeof document === 'undefined' ? content : ReactDOM.createPortal(content, document.body)
       }
-    }
-
-    const FOLD_CSS = `
-      .dsba-fold{margin:2px 6px 6px 26px;border:1px solid var(--dsw-alias-line-2,#e3e8ef);border-radius:8px;background:var(--dsw-alias-bg-base,#fff);overflow:hidden;font-size:12px;color:var(--dsw-alias-label-secondary,#5b6573)}
-      .dsba-fold-head{display:flex;align-items:center;gap:6px;width:100%;padding:5px 8px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-      .dsba-fold-head:hover{background:var(--dsw-alias-bg-hover,#f3f6fa)}
-      .dsba-fold-chevron{display:inline-block;transition:transform .15s;opacity:.65;font-size:10px}
-      .dsba-fold[data-open="1"] .dsba-fold-chevron{transform:rotate(90deg)}
-      .dsba-fold-body{display:none;padding:0 4px 4px}
-      .dsba-fold[data-open="1"] .dsba-fold-body{display:block}
-      .dsba-fold-item{display:flex;align-items:center;gap:6px;width:100%;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-      .dsba-fold-item:hover{background:var(--dsw-alias-bg-hover,#f3f6fa)}
-      .dsba-fold-item[data-indent="1"]{padding-left:20px}
-      .dsba-fold-item[data-indent="2"]{padding-left:32px}
-      .dsba-fold-dot{width:6px;height:6px;border-radius:50%;background:#7fc4ff;flex:none}
-      .dsba-fold-dot[data-archived="1"]{background:#c3ccd8}
-      .dsba-fold-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .dsba-fold-tag{margin-left:auto;font-size:10px;color:var(--dsw-alias-label-tertiary,#8a94a6);flex:none}
-    `
-
-    /** Fold fork children into a collapsible card under the parent row in the sidebar. */
-    function createBranchFold(ctx) {
-      const state = { ids: [], byId: {}, archived: new Set() }
-      let scheduled = false
-      let applying = false
-      let observer = null
-
-      function schedule() {
-        if (scheduled || typeof document === 'undefined') return
-        scheduled = true
-        requestAnimationFrame(() => {
-          scheduled = false
-          if (!applying) sync()
-        })
-      }
-
-      function ensureStyles() {
-        if (document.getElementById('dsba-fold-style') !== null) return
-        const style = document.createElement('style')
-        style.id = 'dsba-fold-style'
-        style.textContent = FOLD_CSS
-        document.head.appendChild(style)
-      }
-
-      function hideStyles(hiddenIds) {
-        let style = document.getElementById('dsba-fold-hide')
-        if (style === null) {
-          style = document.createElement('style')
-          style.id = 'dsba-fold-hide'
-          document.head.appendChild(style)
-        }
-        style.textContent = hiddenIds.length === 0
-          ? ''
-          : hiddenIds.map((id) => `[data-row-key="session:${id}"]{display:none!important}`).join('\n')
-      }
-
-      function resolveParent(id) {
-        const row = state.byId[id]
-        if (row?.parentId !== undefined && state.byId[row.parentId] !== undefined) return row.parentId
-        try {
-          const saved = localStorage.getItem('dsba.parent.' + id)
-          if (saved !== null && state.byId[saved] !== undefined) return saved
-        } catch { /* ignore */ }
-        const title = typeof row?.displayTitle === 'string' ? row.displayTitle : ''
-        if (title === '') return undefined
-        if (!title.startsWith(TITLE_PREFIX)) {
-          const match = title.match(/^(.*) \(\d+\)$/)
-          if (match === null) return undefined
-          const base = match[1]
-          for (const other of state.ids) {
-            if (other === id) continue
-            if (state.byId[other]?.displayTitle === base) return other
-          }
-          return undefined
-        }
-        const rest = title.slice(TITLE_PREFIX.length)
-        let best
-        for (const other of state.ids) {
-          if (other === id) continue
-          const otherTitle = state.byId[other]?.displayTitle
-          if (typeof otherTitle !== 'string' || otherTitle === '' || otherTitle.startsWith(TITLE_PREFIX)) continue
-          if (rest === otherTitle || rest.startsWith(otherTitle + ' · ')) {
-            if (best === undefined || otherTitle.length > (state.byId[best]?.displayTitle?.length ?? 0)) best = other
-          }
-        }
-        return best
-      }
-
-      function childMap() {
-        const map = new Map()
-        for (const id of state.ids) {
-          const parent = resolveParent(id)
-          if (typeof parent !== 'string' || parent === id) continue
-          if (!map.has(parent)) map.set(parent, [])
-          map.get(parent).push(id)
-        }
-        return map
-      }
-
-      function descendants(rootId, map, depth = 0) {
-        const out = []
-        for (const child of map.get(rootId) ?? []) {
-          out.push({ id: child, depth })
-          out.push(...descendants(child, map, depth + 1))
-        }
-        return out
-      }
-
-      function foldOpen(parentId) {
-        try { return localStorage.getItem('dsba-fold:' + parentId) === '1' } catch { return false }
-      }
-
-      function renderCard(parentId, items) {
-        const card = document.createElement('div')
-        card.className = 'dsba-fold'
-        card.dataset.dsbaFold = parentId
-        card.dataset.open = foldOpen(parentId) ? '1' : '0'
-        card.setAttribute('role', 'group')
-        const head = document.createElement('button')
-        head.type = 'button'
-        head.className = 'dsba-fold-head'
-        const chevron = document.createElement('span')
-        chevron.className = 'dsba-fold-chevron'
-        chevron.textContent = '▶'
-        const label = document.createElement('span')
-        label.className = 'dsba-fold-title'
-        label.textContent = '旁支 ' + items.length
-        head.append(chevron, label)
-        head.addEventListener('click', (event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          const open = card.dataset.open !== '1'
-          card.dataset.open = open ? '1' : '0'
-          try { localStorage.setItem('dsba-fold:' + parentId, open ? '1' : '0') } catch { /* ignore */ }
-        })
-        card.append(head)
-        const body = document.createElement('div')
-        body.className = 'dsba-fold-body'
-        for (const item of items) {
-          const row = state.byId[item.id]
-          const button = document.createElement('button')
-          button.type = 'button'
-          button.className = 'dsba-fold-item'
-          button.dataset.id = item.id
-          if ((row?.retainedBy?.mainView ?? 0) > 0) button.dataset.active = '1'
-          if (item.depth > 0) button.dataset.indent = String(Math.min(item.depth, 2))
-          const dot = document.createElement('span')
-          dot.className = 'dsba-fold-dot'
-          if (state.archived.has(item.id)) dot.dataset.archived = '1'
-          const title = document.createElement('span')
-          title.className = 'dsba-fold-title'
-          const name = typeof row?.displayTitle === 'string' && row.displayTitle !== '' ? row.displayTitle : item.id
-          title.textContent = name
-          title.title = name
-          button.append(dot, title)
-          if (state.archived.has(item.id)) {
-            const tag = document.createElement('span')
-            tag.className = 'dsba-fold-tag'
-            tag.textContent = '已归档'
-            button.append(tag)
-          }
-          button.addEventListener('click', (event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            try { ctx.uiWorkspace.openSession(item.id) } catch (error) {
-              console.warn('[dsh-branch-aside] open branch from fold failed', error)
-            }
-          })
-          body.append(button)
-        }
-        card.append(body)
-        return card
-      }
-
-      function sync() {
-        if (typeof document === 'undefined') return
-        ensureStyles()
-        const container = document.querySelector('[data-sidebar-list-area]')
-        if (container === null) return
-        const rows = new Map()
-        for (const element of container.querySelectorAll('[data-row-key^="session:"]')) {
-          const key = element.getAttribute('data-row-key') ?? ''
-          if (key.startsWith('session:')) rows.set(key.slice('session:'.length), element)
-        }
-        const map = childMap()
-        const roots = new Set()
-        for (const parentId of map.keys()) if (rows.has(parentId)) roots.add(parentId)
-
-        applying = true
-        try {
-          for (const card of container.querySelectorAll('[data-dsba-fold]')) {
-            if (!roots.has(card.dataset.dsbaFold)) card.remove()
-          }
-          const hiddenIds = []
-          for (const parentId of roots) {
-            const items = descendants(parentId, map)
-            const row = rows.get(parentId)
-            if (items.length === 0 || row === undefined) continue
-            const existing = container.querySelector(`[data-dsba-fold="${parentId}"]`)
-            const open = existing === null ? foldOpen(parentId) : existing.dataset.open === '1'
-            const card = renderCard(parentId, items)
-            card.dataset.open = open ? '1' : '0'
-            if (existing !== null) existing.remove()
-            row.insertAdjacentElement('afterend', card)
-            for (const item of items) hiddenIds.push(item.id)
-          }
-          hideStyles(hiddenIds)
-        } finally {
-          applying = false
-        }
-      }
-
-      function BranchFold(props) {
-        const { useSessions, useWorkspaces } = props
-        const ids = useSessions((snapshot) => snapshot.ids)
-        const byId = useSessions((snapshot) => snapshot.byId)
-        const archivedIds = typeof useWorkspaces === 'function'
-          ? useWorkspaces((snapshot) => snapshot.archivedSessionIds)
-          : []
-        state.ids = ids
-        state.byId = byId
-        state.archived = new Set(Array.isArray(archivedIds) ? archivedIds : [])
-        React.useEffect(() => {
-          sync()
-          if (observer === null && typeof MutationObserver !== 'undefined') {
-            observer = new MutationObserver((records) => {
-              const ourOwn = records.every((record) => {
-                const target = record.target
-                return target instanceof Element && target.closest('.dsba-fold, #dsba-fold-style, #dsba-fold-hide') !== null
-              })
-              if (!ourOwn) schedule()
-            })
-            const container = document.querySelector('[data-sidebar-list-area]')
-            if (container !== null) observer.observe(container, { childList: true, subtree: true })
-          }
-          return () => {
-            if (observer !== null) { observer.disconnect(); observer = null }
-          }
-        }, [ids, byId, archivedIds])
-        return null
-      }
-      return BranchFold
     }
 
     /** Render the shared Conversation content for the branch Session. */
@@ -1132,11 +888,6 @@ window.__ModuleLoader__.load({
           id: 'branch-aside-list-overlay',
           locale: NS,
         }, BranchListOverlay))
-        const BranchFold = createBranchFold(ctx)
-        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay',
-          id: 'branch-aside-fold',
-        }, BranchFold))
         console.info('[dsh-branch-aside] actions registered')
       },
     }
