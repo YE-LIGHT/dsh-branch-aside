@@ -26,8 +26,19 @@ jobs:
           node-version: 22
       - name: Install
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Lint
+        run: pnpm lint
+      - name: Test
+        run: pnpm test
+      - name: SBOM check
+        run: |
+          pnpm sbom
+          git diff --exit-code -- sbom.cdx.json
       - name: Build client
         run: node scripts/build-client.mjs
+      - name: Verify client is reproducible
+        run: |
+          git diff --exit-code -- client.js
       - name: Verify client id
         run: |
           grep -F "id: 'dsh-branch-aside'" client.js
@@ -36,15 +47,26 @@ jobs:
           mkdir -p dist
           tar -czf "dist/dsh-branch-aside-${GITHUB_REF_NAME}.tar.gz" \
             client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
+          zip -qr "dist/dsh-branch-aside-${GITHUB_REF_NAME}.zip" \
+            client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
+          cd dist
+          sha256sum * > SHA256SUMS
       - name: Attest build provenance
         uses: actions/attest-build-provenance@7668571508540a607bdfd90a87a560489fe372eb # v2.1.0
         with:
-          subject-path: dist/*.tar.gz
+          subject-path: dist/*
       - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="$version" '$0 ~ "^## " ver { flag=1; next } flag && /^## / { exit } flag { print }' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "See CHANGELOG.md." > notes.md
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz --clobber
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber

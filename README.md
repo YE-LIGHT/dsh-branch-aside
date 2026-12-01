@@ -99,7 +99,7 @@ CI 在 push/PR 时执行秘密扫描、lint、Node 测试与 SBOM 校验；推�
 Release 附件可验证：
 
 ```bash
-gh attestation verify dsh-branch-aside-v0.3.0.tar.gz -R YE-LIGHT/dsh-branch-aside
+gh attestation verify dsh-branch-aside-v0.3.1.tar.gz -R YE-LIGHT/dsh-branch-aside
 ```
 
 SBOM 位于仓库根目录 `sbom.cdx.json`（CycloneDX 1.5）。

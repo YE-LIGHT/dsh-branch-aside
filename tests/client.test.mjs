@@ -8,13 +8,13 @@ const clientSource = readFileSync(new URL('client.js', root), 'utf8')
 const sourceSource = readFileSync(new URL('src/client.js', root), 'utf8')
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
 
-function loadClient() {
-  let registration
+function createSandbox(hooks = false) {
   const sandbox = {
     console,
+    __DSBA_TEST_HOOKS__: hooks,
     window: {
       __ModuleLoader__: {
-        load: (value) => { registration = value },
+        load: (value) => { sandbox.registration = value },
       },
     },
     localStorage: {
@@ -35,9 +35,16 @@ function loadClient() {
     requestAnimationFrame: (callback) => callback(),
     MutationObserver: class { observe() {} disconnect() {} },
     Element: class {},
+    URL,
+    URLSearchParams,
   }
-  vm.runInNewContext(clientSource, sandbox)
-  return registration
+  const context = vm.createContext(sandbox)
+  vm.runInContext(clientSource, context)
+  if (hooks) {
+    sandbox.registration.factory(() => fakeReact())
+    sandbox.__DSBA_TEST__ = context.__DSBA_TEST__
+  }
+  return sandbox
 }
 
 function fakeReact() {
@@ -80,13 +87,13 @@ function context() {
 }
 
 test('loader registers the published plugin id', () => {
-  const registration = loadClient()
+  const registration = createSandbox().registration
   assert.equal(registration.id, pkg.name)
   assert.equal(typeof registration.factory, 'function')
 })
 
 test('apply registers slots without throwing', () => {
-  const registration = loadClient()
+  const registration = createSandbox().registration
   const plugin = registration.factory(() => fakeReact())
   const { ctx, registered } = context()
   assert.equal(typeof plugin.apply, 'function')
@@ -102,4 +109,38 @@ test('package metadata stays publishable', () => {
   assert.equal(pkg.private, undefined)
   assert.equal(pkg.license, 'MIT')
   assert.ok(pkg.files.includes('client.js'))
+})
+
+test('address round-trips through parseAddress/addressOf', () => {
+  const api = createSandbox(true).__DSBA_TEST__
+  assert.ok(api)
+  const address = api.addressOf({ childSessionId: 'session-a b', parentSessionId: 'session-p', atSeq: 12 })
+  assert.deepEqual(JSON.parse(JSON.stringify(api.parseAddress(address))), {
+    childSessionId: 'session-a b',
+    parentSessionId: 'session-p',
+    atSeq: 12,
+  })
+  const latest = api.addressOf({ childSessionId: 'child' })
+  assert.deepEqual(JSON.parse(JSON.stringify(api.parseAddress(latest))), {
+    childSessionId: 'child',
+  })
+})
+
+test('parseAddress rejects malformed addresses', () => {
+  const api = createSandbox(true).__DSBA_TEST__
+  assert.equal(api.parseAddress('http://example.com/session/a'), undefined)
+  assert.equal(api.parseAddress('dsh-resource://other/session/a'), undefined)
+  assert.equal(api.parseAddress('dsh-resource://branch/a/b'), undefined)
+  assert.equal(api.parseAddress('dsh-resource://branch/session/%E0%A4%A'), undefined)
+})
+
+test('descendants terminates on a cyclic parent map', () => {
+  const api = createSandbox(true).__DSBA_TEST__
+  const map = new Map([
+    ['a', ['b']],
+    ['b', ['a', 'c']],
+    ['c', []],
+  ])
+  const ids = Array.from(api.descendants('a', map), (item) => item.id)
+  assert.deepEqual(ids, ['b', 'c'])
 })

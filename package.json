@@ -1,6 +1,6 @@
 {
   "name": "dsh-branch-aside",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Open a forked child session in the right sidebar while the main chat keeps advancing.",
   "type": "module",
   "license": "MIT",
@@ -55,7 +55,7 @@
     "build": "node scripts/build-client.mjs",
     "build:minify": "node scripts/build-client.mjs --minify",
     "prepack": "node scripts/build-client.mjs --minify",
-    "lint": "eslint src scripts tests",
+    "lint": "eslint src scripts tests --max-warnings=0",
     "test": "node --test tests/*.test.mjs",
     "sbom": "node scripts/gen-sbom.mjs",
     "verify": "node --check client.js && npm run lint && npm test && npm run sbom"

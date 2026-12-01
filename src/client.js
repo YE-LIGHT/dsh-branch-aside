@@ -2,7 +2,6 @@ window.__ModuleLoader__.load({
   id: '__DSH_PLUGIN_ID__',
   factory(require) {
     const React = require('react')
-    const ReactDOM = require('react-dom')
     const h = React.createElement
 
     const NS = 'branch-aside'
@@ -33,26 +32,6 @@ window.__ModuleLoader__.load({
       'banner.archiving': '归档中…',
       'banner.archiveTitle': '归档这个子会话（从左侧列表隐藏，可恢复）',
       'banner.archiveFailed': '归档失败：分支可能仍在运行，先停止再归档。',
-      'footer.label': '右侧开启子会话',
-      'footer.title': '从当前对话最后一轮在右侧开启子会话',
-      'list.label': '子会话 {count}',
-      'list.labelEmpty': '子会话',
-      'list.buttonTitle': '查看子会话清单（可多选归档）',
-      'list.title': '子会话清单',
-      'list.group': '来源：{title}',
-      'list.empty': '这个会话还没有子会话；点「新建子会话」或在回答上点分栏图标。',
-      'list.create': '新建子会话',
-      'list.selectAll': '全选',
-      'list.clear': '取消全选',
-      'list.archiveSelected': '归档选中 ({count})',
-      'list.archiving': '归档中…',
-      'list.done': '已归档 {count} 个；侧栏切到「隐藏已归档」后会从列表消失',
-      'list.partial': '{ok} 个成功，{fail} 个失败',
-      'list.opened': '已打开',
-      'list.archived': '已归档',
-      'list.unarchive': '取消归档',
-      'list.open': '打开',
-      'list.close': '关闭',
     }
     const en = {
       'action.label': 'Open child in right sidebar',
@@ -66,26 +45,6 @@ window.__ModuleLoader__.load({
       'banner.archiving': 'Archiving…',
       'banner.archiveTitle': 'Archive this aside (hidden from the list, restorable)',
       'banner.archiveFailed': 'Archive failed: the branch may still be running; stop it first.',
-      'footer.label': 'Open child on the right',
-      'footer.title': 'Open an aside from the latest turn',
-      'list.label': 'Asides {count}',
-      'list.labelEmpty': 'Asides',
-      'list.buttonTitle': 'Open the aside list (multi-select archive)',
-      'list.title': 'Aside list',
-      'list.group': 'From: {title}',
-      'list.empty': 'No asides yet. Use "New aside" or the split icon on a reply.',
-      'list.create': 'New aside',
-      'list.selectAll': 'Select all',
-      'list.clear': 'Clear',
-      'list.archiveSelected': 'Archive ({count})',
-      'list.archiving': 'Archiving…',
-      'list.done': 'Archived {count}; switch the sidebar to "Hide archived" to remove them from the list',
-      'list.partial': '{ok} archived, {fail} failed',
-      'list.opened': 'Open',
-      'list.archived': 'Archived',
-      'list.unarchive': 'Unarchive',
-      'list.open': 'Open',
-      'list.close': 'Close',
     }
 
     const ACTION_CSS = `
@@ -93,6 +52,7 @@ window.__ModuleLoader__.load({
 .dsba-action svg{width:calc(17px + var(--dsh-content-font-delta, 0px));height:calc(17px + var(--dsh-content-font-delta, 0px))}
 @media (hover: hover){.dsba-action:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}}
 .dsba-action[data-unavailable]{cursor:default;opacity:.4}
+.dsba-action[data-failed]{color:#d9534f}
 @media (hover: hover){.dsba-action[data-unavailable]:hover{background:transparent;color:var(--dsw-alias-label-tertiary)}}
 .dsba-footer{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:none;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer}
 .dsba-footer svg{width:14px;height:14px}
@@ -110,36 +70,7 @@ window.__ModuleLoader__.load({
 .dsba-body{flex:1;min-height:0;display:flex;width:100%}
 `
 
-    const CLEANUP_CSS = `
-.dsba-clean{display:inline-flex;align-items:center;height:24px;padding:0 10px;border:1px solid var(--dsw-alias-border-secondary);border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary);font-size:11px;cursor:pointer;white-space:nowrap}
-.dsba-clean:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}
-.dsba-clean:disabled{cursor:default;opacity:.5}
-`
-
-    const MODAL_CSS = `
-.dsba-mask{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 0;background:rgba(15,23,42,.28)}
-.dsba-panel{width:min(560px,94vw);max-height:70vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-secondary);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.22);overflow:hidden;font-size:13px}
-.dsba-panel-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--dsw-alias-border-secondary)}
-.dsba-panel-title{font-weight:600}
-.dsba-panel-count{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:12px}
-.dsba-x{border:none;background:transparent;color:var(--dsw-alias-label-tertiary);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
-.dsba-x:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.dsba-panel-body{flex:1;min-height:0;overflow:auto;padding:6px 8px}
-.dsba-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer}
-.dsba-row:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.dsba-row-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dsba-tag{flex:none;font-size:11px;padding:0 6px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-tertiary)}
-.dsba-row-open{flex:none;font-size:11px;padding:2px 8px;border:1px solid var(--dsw-alias-border-secondary);border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-.dsba-empty{padding:20px 12px;color:var(--dsw-alias-label-tertiary);text-align:center}
-.dsba-panel-foot{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--dsw-alias-border-secondary)}
-.dsba-link{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px}
-.dsba-link:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.dsba-notice{flex:1;font-size:12px;color:var(--dsw-alias-label-tertiary);min-width:0}
-.dsba-primary{border:none;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);padding:5px 12px;border-radius:999px;font-size:12px;cursor:pointer}
-.dsba-primary:disabled{opacity:.5;cursor:default}
-`
-
-    /** Parse one canonical branch address into the fork's routing facts. */
+            /** Parse one canonical branch address into the fork's routing facts. */
     function parseAddress(value) {
       let url
       try {
@@ -172,6 +103,17 @@ window.__ModuleLoader__.load({
       if (meta.atSeq !== undefined) query.set('at', String(meta.atSeq))
       const suffix = query.toString()
       return ADDRESS_PREFIX + encodeURIComponent(meta.childSessionId) + (suffix === '' ? '' : '?' + suffix)
+    }
+
+    function descendants(rootId, map, depth = 0, seen = new Set([rootId])) {
+      const out = []
+      for (const child of map.get(rootId) ?? []) {
+        if (seen.has(child)) continue
+        seen.add(child)
+        out.push({ id: child, depth })
+        out.push(...descendants(child, map, depth + 1, seen))
+      }
+      return out
     }
 
     function waitForAbort(signal) {
@@ -210,7 +152,7 @@ window.__ModuleLoader__.load({
         if (this.state.error !== null) {
           return h('div', {
             style: { padding: '12px', fontSize: '12px', color: 'var(--dsw-alias-label-tertiary)' },
-          }, '子会话面板渲染失败：' + String(this.state.error && this.state.error.message ? this.state.error.message : this.state.error))
+          }, foldText('renderFailed') + String(this.state.error && this.state.error.message ? this.state.error.message : this.state.error))
         }
         return this.props.children
       }
@@ -221,30 +163,22 @@ window.__ModuleLoader__.load({
       return params === undefined ? t(key) : t(key, params)
     }
 
-    /** `旁支 · <父会话标题>` without nesting an existing prefix. */
         /** Create one branch at the given boundary and reveal it beside the main chat. */
-    function openBranch(ctx, sessionId, atSeq) {
-      const onForkError = (error) => {
-        console.error('[dsh-branch-aside] fork failed', error)
-      }
+    async function openBranch(ctx, sessionId, atSeq) {
       try {
-        Promise.resolve(ctx.sessions.fork({
+        const childId = await ctx.sessions.fork({
           sessionId,
           ...(atSeq === undefined ? {} : { atSeq }),
-        })).then(async (childId) => {
-          try { localStorage.setItem('dsba.parent.' + childId, sessionId) } catch { /* ignore */ }
-          try {
-            const right = sidebarRightService(ctx)
-            right.openResource(
-              addressOf({ childSessionId: childId, parentSessionId: sessionId, atSeq }),
-              { kind: KIND },
-            )
-          } catch (error) {
-            console.error('[dsh-branch-aside] openResource failed', error)
-          }
-        }).catch(onForkError)
+        })
+        try { localStorage.setItem('dsba.parent.' + childId, sessionId) } catch { /* ignore */ }
+        sidebarRightService(ctx).openResource(
+          addressOf({ childSessionId: childId, parentSessionId: sessionId, atSeq }),
+          { kind: KIND },
+        )
+        return childId
       } catch (error) {
-        onForkError(error)
+        console.error('[dsh-branch-aside] fork failed', error)
+        throw error
       }
     }
 
@@ -295,14 +229,22 @@ window.__ModuleLoader__.load({
         const seq = readSeq(useChat, messageId)
         const allowed = typeof useAccess === 'function' ? useAccess('session/fork') : true
         const [busy, setBusy] = React.useState(false)
+        const [failed, setFailed] = React.useState(false)
         const available = allowed && !busy
         const exact = seq !== undefined
         const label = exact ? conversationText(t, 'action.label') : conversationText(t, 'action.latest')
-        const onClick = React.useCallback(() => {
+        const onClick = React.useCallback(async () => {
           if (!available) return
           setBusy(true)
-          openBranch(ctx, sessionId, seq)
-          React.startTransition(() => { setBusy(false) })
+          setFailed(false)
+          try {
+            await openBranch(ctx, sessionId, seq)
+          } catch {
+            setFailed(true)
+            setTimeout(() => setFailed(false), 3000)
+          } finally {
+            setBusy(false)
+          }
         }, [available, sessionId, seq])
         return h(React.Fragment, null,
           h('style', { key: 'style' }, ACTION_CSS),
@@ -310,7 +252,8 @@ window.__ModuleLoader__.load({
             key: 'button',
             type: 'button',
             className: 'dsba-action',
-            title: available ? label : conversationText(t, 'action.unavailable'),
+            title: failed ? conversationText(t, 'action.failed') : available ? label : conversationText(t, 'action.unavailable'),
+            'data-failed': failed ? '' : undefined,
             'aria-label': label,
             'aria-disabled': available ? undefined : true,
             'data-unavailable': available ? undefined : '',
@@ -328,7 +271,7 @@ window.__ModuleLoader__.load({
             className: 'dsba-action',
             title: conversationText(t, 'action.label'),
             'aria-label': conversationText(t, 'action.label'),
-            onClick: () => openBranch(ctx, sessionId, undefined),
+            onClick: () => { openBranch(ctx, sessionId, undefined).catch(() => {}) },
           }, h(BranchIcon)))
       }
 
@@ -358,80 +301,36 @@ window.__ModuleLoader__.load({
     }
 
     /** A root-level entry: open a branch from the current Session's latest completed turn. */
-        /** One Session is a branch candidate of `base` when it was produced by fork or our rename. */
-    function isBranchCandidate(row, base, sessionId) {
-      if (row === undefined || row.id === sessionId || base === '') return false
-      const title = typeof row.displayTitle === 'string' ? row.displayTitle : ''
-      const renamed = TITLE_PREFIX + base
-      if (title === renamed || title.startsWith(renamed + ' · ')) return true
-      if (!title.startsWith(base + ' (')) return false
-      return /^\d+\)$/.test(title.slice(base.length + 2))
-    }
-
     /** Branch Session ids currently open in this Session's right sidebar. */
-    function openBranchIds(sessionId) {
-      const ids = new Set()
-      try {
-        const raw = localStorage.getItem('dsh.sidebar-right.v1.' + sessionId)
-        if (raw === null) return ids
-        const tabs = JSON.parse(raw)?.bySession?.[sessionId]?.layout?.tabs
-        if (tabs === undefined || tabs === null) return ids
-        for (const tab of Object.values(tabs)) {
-          const contentId = tab?.contentId
-          if (typeof contentId !== 'string' || !contentId.startsWith(ADDRESS_PREFIX)) continue
-          const meta = parseAddress(contentId)
-          if (meta !== undefined) ids.add(meta.childSessionId)
-        }
-      } catch (_storageUnavailable) {
-        // An unreadable layout simply leaves every branch eligible.
+                const FOLD_TEXT = {
+      zh: {
+        archive: '归档', restore: '恢复', selectAll: '全选', exit: '退出',
+        selected: '已选 {count} / {total}', archiveFailed: '归档失败：', restoreFailed: '恢复失败：',
+        archiveTitle: '归档会话', unarchiveTitle: '取消归档',
+        expand: '展开子会话（{count}）', collapse: '收起子会话（{count}）',
+        menuArchive: '子会话归档', renderFailed: '子会话面板渲染失败：',
+      },
+      en: {
+        archive: 'Archive', restore: 'Restore', selectAll: 'Select all', exit: 'Exit',
+        selected: '{count} of {total} selected', archiveFailed: 'Archive failed: ', restoreFailed: 'Restore failed: ',
+        archiveTitle: 'Archive session', unarchiveTitle: 'Unarchive session',
+        expand: 'Expand child sessions ({count})', collapse: 'Collapse child sessions ({count})',
+        menuArchive: 'Archive child sessions', renderFailed: 'Child session panel failed: ',
+      },
+    }
+    function foldText(key, params) {
+      const lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang)
+        || (typeof navigator !== 'undefined' && navigator.language)
+        || 'zh'
+      const table = String(lang).toLowerCase().startsWith('zh') ? FOLD_TEXT.zh : FOLD_TEXT.en
+      let value = table[key] ?? key
+      if (params !== undefined) {
+        for (const name of Object.keys(params)) value = value.split('{' + name + '}').join(String(params[name]))
       }
-      return ids
+      return value
     }
 
-    /** Shared open state for the branch list popover. */
-        /** Header entry: open the branch list for this Session. */
-        /** Modal overlay: group the Session's branches, multi-select, archive, or open one. */
-        const DIALOG_CSS = `
-      .dsba-dialog-mask{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.32)}
-      .dsba-dialog{width:min(440px,94vw);max-height:74vh;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-secondary);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.28);overflow:hidden;font-size:13px}
-      .dsba-dialog-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--dsw-alias-border-secondary)}
-      .dsba-dialog-title{font-weight:600;flex:none;font-size:14px}
-      .dsba-dialog-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:12px}
-      .dsba-dialog-close{flex:none;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);font-size:18px;line-height:24px;cursor:pointer}
-      .dsba-dialog-close:hover{background:var(--dsw-alias-bg-hover,#f3f6fa)}
-      .dsba-dialog-tools{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--dsw-alias-border-secondary);font-size:12px;color:var(--dsw-alias-label-tertiary)}
-      .dsba-dialog-tool{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer;padding:3px 8px;border-radius:5px}
-      .dsba-dialog-tool:hover{background:var(--dsw-alias-bg-hover,#f3f6fa)}
-      .dsba-dialog-count{margin-left:auto}
-      .dsba-dialog-list{display:flex;flex-direction:column;overflow:auto;padding:6px 8px;min-height:60px}
-      .dsba-dialog-row{display:flex;align-items:center;gap:8px;padding:6px;border-radius:6px;cursor:pointer;font-size:13px}
-      .dsba-dialog-row:hover{background:var(--dsw-alias-bg-hover,#f3f6fa)}
-      .dsba-dialog-row input{flex:none;width:14px;height:14px;margin:0}
-      .dsba-dialog-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-      .dsba-dialog-tag{flex:none;font-size:10px;color:var(--dsw-alias-label-tertiary)}
-      .dsba-dialog-empty{padding:18px;text-align:center;color:var(--dsw-alias-label-tertiary)}
-      .dsba-dialog-foot{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--dsw-alias-border-secondary);justify-content:flex-end}
-      .dsba-dialog-primary{height:30px;padding:0 12px;border:1px solid var(--dsw-alias-border-secondary);border-radius:8px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary);font-size:12px;cursor:pointer}
-      .dsba-dialog-primary:disabled{opacity:.45;cursor:default}
-      .dsba-dialog-secondary{height:30px;padding:0 12px;border:1px solid var(--dsw-alias-border-secondary);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer}
-      .dsba-dialog-secondary:disabled{opacity:.45;cursor:default}
-    `
-
-    function ensureDialogStyles() {
-      if (typeof document === 'undefined') return
-      const existing = document.getElementById('dsba-dialog-style')
-      if (existing !== null) {
-        if (existing.textContent !== DIALOG_CSS) existing.textContent = DIALOG_CSS
-        return
-      }
-      const style = document.createElement('style')
-      style.id = 'dsba-dialog-style'
-      style.textContent = DIALOG_CSS
-      document.head.appendChild(style)
-    }
-
-    /** Imperative multi-select archive dialog, independent of React slot mounting. */
-        const FOLD_CSS = `
+    const FOLD_CSS = `
       .dsba-fold-toggle{display:inline-flex;align-items:center;justify-content:center;align-self:center;vertical-align:middle;width:24px;height:24px;padding:0;margin:0 1px 0 0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a94a6);font-size:16px;line-height:1;cursor:pointer;flex:none;transition:background .15s ease}
       .dsba-fold-toggle:hover{background:var(--dsw-alias-bg-hover,#f3f6fa);color:var(--dsw-alias-label-secondary,#5b6573)}
       .dsba-fold-toggle .dsba-fold-chev{display:block;width:16px;height:16px;transform-origin:50% 50%;transition:transform .18s ease}
@@ -486,11 +385,6 @@ window.__ModuleLoader__.load({
         for (const listener of listeners) {
           try { listener() } catch { /* ignore */ }
         }
-      }
-
-      function subscribe(listener) {
-        listeners.add(listener)
-        return () => { listeners.delete(listener) }
       }
 
       function schedule() {
@@ -608,21 +502,7 @@ window.__ModuleLoader__.load({
         return map
       }
 
-      function descendants(rootId, map, depth = 0) {
-        const out = []
-        for (const child of map.get(rootId) ?? []) {
-          out.push({ id: child, depth })
-          out.push(...descendants(child, map, depth + 1))
-        }
-        return out
-      }
-
-      function countChildren(parentId) {
-        const map = childMap()
-        return (map.get(parentId) ?? []).length
-      }
-
-      function signatureOf(items, parentId) {
+        function signatureOf(items, parentId) {
         const mode = selectionMode.has(parentId) ? 's' : 'n'
         return mode + '|' + items.map((item) => {
           const row = state.byId[item.id]
@@ -652,13 +532,13 @@ window.__ModuleLoader__.load({
         const toRestore = ids.filter((id) => selected.has(id) && state.archived.has(id))
         if (archive !== null) {
           archive.disabled = toArchive.length === 0
-          archive.textContent = toArchive.length === 0 ? '归档' : '归档（' + toArchive.length + '）'
+          archive.textContent = toArchive.length === 0 ? foldText('archive') : foldText('archive') + ' (' + toArchive.length + ')'
         }
         if (restore !== null) {
           restore.disabled = toRestore.length === 0
-          restore.textContent = toRestore.length === 0 ? '恢复' : '恢复（' + toRestore.length + '）'
+          restore.textContent = toRestore.length === 0 ? foldText('restore') : foldText('restore') + ' (' + toRestore.length + ')'
         }
-        if (count !== null) count.textContent = '已选 ' + selected.size + ' / ' + ids.length
+        if (count !== null) count.textContent = foldText('selected', { count: selected.size, total: ids.length })
       }
 
       function exitSelection(parentId) {
@@ -674,22 +554,22 @@ window.__ModuleLoader__.load({
         all.type = 'button'
         all.className = 'dsba-fold-tool'
         all.dataset.act = 'all'
-        all.textContent = '全选'
+        all.textContent = foldText('selectAll')
         const archive = document.createElement('button')
         archive.type = 'button'
         archive.className = 'dsba-fold-tool'
         archive.dataset.act = 'archive'
-        archive.textContent = '归档'
+        archive.textContent = foldText('archive')
         const restore = document.createElement('button')
         restore.type = 'button'
         restore.className = 'dsba-fold-tool'
         restore.dataset.act = 'restore'
-        restore.textContent = '恢复'
+        restore.textContent = foldText('restore')
         const done = document.createElement('button')
         done.type = 'button'
         done.className = 'dsba-fold-tool'
         done.dataset.act = 'done'
-        done.textContent = '退出'
+        done.textContent = foldText('exit')
         const count = document.createElement('span')
         count.className = 'dsba-fold-count'
         const status = document.createElement('span')
@@ -749,7 +629,7 @@ window.__ModuleLoader__.load({
           }
         }
         if (failed !== '') {
-          if (status !== null) status.textContent = (act === 'archive' ? '归档失败：' : '恢复失败：') + failed
+          if (status !== null) status.textContent = (act === 'archive' ? foldText('archiveFailed') : foldText('restoreFailed')) + failed
           refreshActions(wrap, parentId)
           return
         }
@@ -798,33 +678,15 @@ window.__ModuleLoader__.load({
           const archiveButton = document.createElement('button')
           archiveButton.type = 'button'
           archiveButton.className = 'dsba-fold-archive dsba-fold-archive-act'
-          archiveButton.title = '归档会话'
-          archiveButton.setAttribute('aria-label', '归档会话')
+          archiveButton.title = foldText('archiveTitle')
+          archiveButton.setAttribute('aria-label', foldText('archiveTitle'))
           archiveButton.innerHTML = archiveSvg
-          archiveButton.addEventListener('click', (event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            void (async () => {
-              try { await ctx.uiWorkspace.archiveSession(item.id, { stopActivity: true }) } catch (error) {
-                console.warn('[dsh-branch-aside] item archive failed', error)
-              }
-            })()
-          })
           const unarchiveButton = document.createElement('button')
           unarchiveButton.type = 'button'
           unarchiveButton.className = 'dsba-fold-archive dsba-fold-unarchive'
-          unarchiveButton.title = '取消归档'
-          unarchiveButton.setAttribute('aria-label', '取消归档')
+          unarchiveButton.title = foldText('unarchiveTitle')
+          unarchiveButton.setAttribute('aria-label', foldText('unarchiveTitle'))
           unarchiveButton.innerHTML = unarchiveSvg
-          unarchiveButton.addEventListener('click', (event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            void (async () => {
-              try { await ctx.uiWorkspace.unarchiveSession(item.id) } catch (error) {
-                console.warn('[dsh-branch-aside] item unarchive failed', error)
-              }
-            })()
-          })
           element.append(archiveButton, unarchiveButton)
           element.addEventListener('click', (event) => {
             if (checkbox !== null && event.target === checkbox) return
@@ -946,13 +808,12 @@ window.__ModuleLoader__.load({
           }
           if (button.childNodes.length !== 1 || button.firstChild !== chev) button.replaceChildren(chev)
           button.dataset.open = open ? '1' : '0'
-          button.title = (open ? '收起' : '展开') + '子会话（' + items.length + '）'
+          button.title = foldText(open ? 'collapse' : 'expand', { count: items.length })
         }
 
         applying = true
         try {
-          for (const mask of document.querySelectorAll('.dsba-dialog-mask')) mask.remove()
-          for (const legacy of container.querySelectorAll('[data-dsba-fold-list]')) {
+            for (const legacy of container.querySelectorAll('[data-dsba-fold-list]')) {
             if (legacy.closest('.dsba-fold-wrap') === null) legacy.remove()
           }
           for (const stale of container.querySelectorAll('[data-dsba-fold]')) stale.remove()
@@ -1004,7 +865,7 @@ window.__ModuleLoader__.load({
               }
             }
           }
-          for (const wrap of Array.from(document.querySelectorAll('.dsba-fold-wrap'))) {
+          for (const wrap of Array.from(container.querySelectorAll('.dsba-fold-wrap'))) {
             const id = wrap.dataset.dsbaFoldWrap
             if (id === undefined || !roots.has(id)) { wrap.remove(); continue }
             const kept = wraps.get(id)
@@ -1097,27 +958,7 @@ window.__ModuleLoader__.load({
         return null
       }
 
-      function Toggle(props) {
-        const { sessionId } = props
-        const [, force] = React.useState(0)
-        React.useEffect(() => subscribe(() => force((value) => value + 1)), [])
-        const count = countChildren(sessionId)
-        if (count === 0) return null
-        const open = isOpen(sessionId)
-        return h('button', {
-          type: 'button',
-          className: 'dsba-fold-toggle',
-          'data-parent': sessionId,
-          title: open ? '收起子会话（' + count + '）' : '展开子会话（' + count + '）',
-          onClick: (event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            toggle(sessionId)
-          },
-        }, open ? '▾' : '▸', ' ', String(count))
-      }
-
-      function openFor(parentId) {
+        function openFor(parentId) {
         selectionMode.add(parentId)
         openState.set(parentId, true)
         applyOpen(parentId, true)
@@ -1130,7 +971,7 @@ window.__ModuleLoader__.load({
         })
       }
 
-      return { Controller, Toggle, open: openFor }
+      return { Controller, open: openFor }
     }
 
     /** Branch children of a Session by title prefix; subagent sessions never count. */
@@ -1155,53 +996,14 @@ window.__ModuleLoader__.load({
       })
     }
 
-    /** Multi-select archive dialog opened from the Session context menu. */
         /** Render the shared Conversation content for the branch Session. */
     function FixedChatConversationView(props) {
       return props.renderSlot('conversation.session', { view: 'chat' })
     }
 
-    /** Append the branch's first new question to its title: `旁支 · 父标题 · 问题摘要`. */
-        /** Watch the branch's own chat and rename it when the first new prompt arrives. */
-    function createBranchNamer(ctx) {
-      return function BranchNamer(props) {
-        const { sessionId, useChat, onNamed } = props
-        const latest = useChat((snapshot) => {
-          const nodes = snapshot.nodes.values()
-          for (let index = nodes.length - 1; index >= 0; index--) {
-            const node = nodes[index]
-            if (node === undefined || (node.kind !== 'user' && node.kind !== 'steering')) continue
-            const blocks = node.data?.content ?? []
-            const text = blocks
-              .filter((block) => block.type === 'text' && typeof block.text === 'string')
-              .map((block) => block.text)
-              .join(' ')
-              .replace(/\s+/g, ' ')
-              .trim()
-            if (text === '') continue
-            return (node.data?.time ?? 0) + '\u0000' + text
-          }
-          return ''
-        })
-        const initial = React.useRef(null)
-        const renamed = React.useRef(false)
-        React.useEffect(() => {
-          if (initial.current === null) {
-            if (latest !== '') initial.current = latest
-            return
-          }
-          if (renamed.current || latest === initial.current) return
-          renamed.current = true
-          const question = latest.split('\u0000').slice(1).join('\u0000')
-          if (typeof onNamed === 'function') onNamed()
-        }, [latest])
-        return null
-      }
-    }
-
-    function createBranchConversation(ctx) {
+    function createBranchConversation() {
       return function BranchConversation(props) {
-        const { sessionId, useSession, useConversation, useSessions, useChat, renderFactorySlot } = props
+        const { sessionId, useSession, useConversation, useSessions, renderFactorySlot } = props
         const session = useSession((value) => value)
         const conversation = useConversation((value) => value)
         const active = conversation.activeTargets.size > 0
@@ -1212,9 +1014,7 @@ window.__ModuleLoader__.load({
         const settling = shellPhase === 'blank' && session.openState === 'loading' && summaryBlank !== true
         const hero = shellPhase === 'blank' && (session.openState === 'open' || summaryBlank === true)
         const phase = settling ? 'settling' : hero ? 'hero' : 'active'
-        const Namer = React.useMemo(() => createBranchNamer(ctx), [ctx])
         return h(React.Fragment, null,
-          typeof useChat === 'function' ? h(Namer, { sessionId, useChat }) : null,
           renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero }, {
             slots: { views: FixedChatConversationView },
           }))
@@ -1292,6 +1092,10 @@ window.__ModuleLoader__.load({
       }
     }
 
+    if (globalThis.__DSBA_TEST_HOOKS__ === true) {
+      globalThis.__DSBA_TEST__ = { parseAddress, addressOf, descendants }
+    }
+
     return {
       // sidebarRight is used by the click handler on this context; the tab
       // registry services are injected separately below.
@@ -1330,7 +1134,7 @@ window.__ModuleLoader__.load({
               children: { [CONVERSATION_SLOT]: { kind: 'single', scope: 'session' } },
             }, BranchTab))
 
-            const BranchConversation = createBranchConversation(ctx)
+            const BranchConversation = createBranchConversation()
             scope.slots.inject(CONVERSATION_SLOT, () => scope.slots.register({
               name: CONVERSATION_SLOT,
               locale: NS,
@@ -1367,7 +1171,7 @@ window.__ModuleLoader__.load({
                 if (branches.length === 0) return []
                 return [{
                   id: 'branch-aside.archive-branches',
-                  label: '子会话归档',
+                  label: foldText('menuArchive'),
                   icon: { key: 'workspace.archive' },
                   run: () => fold.open(sessionId),
                 }]

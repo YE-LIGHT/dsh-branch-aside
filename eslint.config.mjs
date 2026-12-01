@@ -26,10 +26,11 @@ export default [
         URL: 'readonly',
         URLSearchParams: 'readonly',
         process: 'readonly',
+        navigator: 'readonly',
       },
     },
     rules: {
-      'no-unused-vars': 'warn',
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
       'no-empty': 'off',
       'no-cond-assign': 'off',
       'no-useless-escape': 'off',
