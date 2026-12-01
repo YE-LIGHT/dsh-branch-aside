@@ -1,21 +1,26 @@
 {
   "name": "dsh-branch-aside",
-  "version": "0.1.0",
-  "description": "给 DeepSeek Harness 的回答加旁支追问：在右侧边栏打开分叉会话，主对话不被打断。",
+  "version": "0.3.0",
+  "description": "Open a forked child session in the right sidebar while the main chat keeps advancing.",
   "type": "module",
   "license": "MIT",
-  "keywords": [
-    "dsh",
-    "deepseek-harness",
-    "plugin",
-    "branch",
-    "fork",
-    "sidebar"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/YE-LIGHT/dsh-branch-aside.git"
   },
+  "homepage": "https://github.com/YE-LIGHT/dsh-branch-aside#readme",
+  "bugs": {
+    "url": "https://github.com/YE-LIGHT/dsh-branch-aside/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-client",
+    "fork",
+    "branch",
+    "sidebar"
+  ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -27,9 +32,10 @@
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.png",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "icon.png",
+    "CHANGELOG.md"
   ],
   "dsh": {
     "bundle": {
@@ -44,6 +50,13 @@
         "@deepseek-ai/dsh-client-ui-sidebar-right"
       ]
     }
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "build:minify": "node scripts/build-client.mjs --minify",
+    "prepack": "node scripts/build-client.mjs --minify"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
-

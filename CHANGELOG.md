@@ -1,11 +1,15 @@
 # Changelog
 
-## 0.1.0 — 2026-11-30
+## 0.3.0
 
-Initial public release.
+- 显示名改为「多子会话」；回答操作栏动作改为「右侧开启子会话」。
+- 子会话改用 DSH 原生命名规则，不再自动添加「旁支 · 父标题」前缀。
+- 侧栏父会话折叠：默认收起、行内箭头、新增条目淡入。
+- 右键父会话「子会话归档」：多选、全选、批量归档/恢复。
+- 子会话行使用宿主原生 `归档会话` / `取消归档` 图标，归档后按官方样式变灰。
+- 底部快捷入口与顶部「子会话 N」入口移除。
+- 引入 esbuild 构建（`src/client.js` → `client.js`）。
 
-- Branch from any finished assistant answer; the branch opens in the right sidebar.
-- Auto title `旁支 · <parent title>`, then ` · <first question>` after the first message.
-- Branch list in every session: multi-select archive, unarchive, open, create from the latest turn.
-- Archiving closes the branch tag; the host rejects archiving a running branch.
-- The branch is a normal DSH session and can use every tool.
+## 0.1.0
+
+- 首个公开版本：从回答分叉、右侧边栏追问、归档与恢复。
