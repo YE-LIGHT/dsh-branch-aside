@@ -29,7 +29,8 @@ jobs:
       - name: Build client
         run: node scripts/build-client.mjs
       - name: Verify client id
-        run: grep -F "id: 'dsh-branch-aside'" client.js
+        run: |
+          grep -F "id: 'dsh-branch-aside'" client.js
       - name: Pack artifact
         run: |
           mkdir -p dist
