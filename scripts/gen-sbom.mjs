@@ -14,9 +14,7 @@ const bom = {
   bomFormat: 'CycloneDX',
   specVersion: '1.5',
   version: 1,
-  metadata: {
-    timestamp: new Date().toISOString(),
-    tools: [{ vendor: 'dsh-branch-aside', name: 'gen-sbom', version: '1.0.0' }],
+  metadata: {    tools: [{ vendor: 'dsh-branch-aside', name: 'gen-sbom', version: '1.0.0' }],
     component: {
       type: 'application',
       name: pkg.name,

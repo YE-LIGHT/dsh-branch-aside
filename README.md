@@ -70,6 +70,18 @@ node scripts/build-client.mjs --minify # 压缩产物
 DSH_PLUGIN_ID=dsh-branch-aside node scripts/build-client.mjs --minify
 ```
 
+## 发布验证与 SBOM
+
+仓库的 GitHub Actions 会在推送和 PR 时执行秘密扫描、lint、Node 测试与 SBOM 校验；推送 `v*` tag 时会构建发布包并生成构建来源证明。
+
+Release 附件可用以下命令验证：
+
+```bash
+gh attestation verify dsh-branch-aside-v0.3.0.tar.gz -R YE-LIGHT/dsh-branch-aside
+```
+
+SBOM 为仓库根目录的 `sbom.cdx.json`（CycloneDX 1.5），与 `pnpm-lock.yaml` 中的依赖对应。
+
 ## License
 
 MIT
