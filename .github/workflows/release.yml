@@ -47,6 +47,8 @@ jobs:
           mkdir -p dist
           tar -czf "dist/dsh-branch-aside-${GITHUB_REF_NAME}.tar.gz" \
             client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
+          tar -czf "dist/dsh-branch-aside-${GITHUB_REF_NAME}.tgz" \
+            client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
           zip -qr "dist/dsh-branch-aside-${GITHUB_REF_NAME}.zip" \
             client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
           cd dist
