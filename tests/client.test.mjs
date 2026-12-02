@@ -9,9 +9,16 @@ const sourceSource = readFileSync(new URL('src/client.js', root), 'utf8')
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
 
 function createSandbox(hooks = false) {
+  const styles = new Map()
+  const styleWrites = []
+  const container = { querySelector: () => null, querySelectorAll: () => [] }
   const sandbox = {
     console,
     __DSBA_TEST_HOOKS__: hooks,
+    styles,
+    styleWrites,
+    effects: [],
+    hookIndex: 0,
     window: {
       __ModuleLoader__: {
         load: (value) => { sandbox.registration = value },
@@ -23,17 +30,38 @@ function createSandbox(hooks = false) {
       removeItem: () => {},
     },
     document: {
-      querySelector: () => null,
+      querySelector: (selector) => selector === '[data-sidebar-list-area]' ? container : null,
       querySelectorAll: () => [],
+      getElementById: (id) => styles.get(id) ?? null,
       addEventListener: () => {},
       removeEventListener: () => {},
-      createElement: () => ({ append() {}, addEventListener() {}, style: {}, dataset: {} }),
+      createElement: () => {
+        const element = { append() {}, addEventListener() {}, style: {}, dataset: {} }
+        let textContent = ''
+        Object.defineProperty(element, 'textContent', {
+          get: () => textContent,
+          set: (value) => {
+            textContent = value
+            styleWrites.push({ id: element.id, value })
+          },
+        })
+        return element
+      },
+      head: { appendChild: (style) => { styles.set(style.id, style) } },
       body: { appendChild: () => {} },
     },
     setTimeout,
     clearTimeout,
+    performance,
     requestAnimationFrame: (callback) => callback(),
-    MutationObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class {
+      constructor(callback) {
+        this.callback = callback
+        sandbox.observer = this
+      }
+      observe() { this.disconnected = false }
+      disconnect() { this.disconnected = true }
+    },
     Element: class {},
     URL,
     URLSearchParams,
@@ -41,18 +69,28 @@ function createSandbox(hooks = false) {
   const context = vm.createContext(sandbox)
   vm.runInContext(clientSource, context)
   if (hooks) {
-    sandbox.registration.factory(() => fakeReact())
+    sandbox.registration.factory(() => fakeReact(sandbox))
     sandbox.__DSBA_TEST__ = context.__DSBA_TEST__
   }
   return sandbox
 }
 
-function fakeReact() {
+function fakeReact(sandbox) {
   return {
     createElement: (...args) => ({ args }),
     Fragment: Symbol('Fragment'),
     useState: (value) => [value, () => {}],
-    useEffect: () => {},
+    useEffect: (effect, deps) => {
+      if (sandbox === undefined) { effect(); return }
+      const index = sandbox.hookIndex++
+      const previous = sandbox.effects[index]
+      const changed = previous === undefined || deps === undefined || previous.deps === undefined
+        || deps.length !== previous.deps.length || deps.some((value, key) => value !== previous.deps[key])
+      if (!changed) return
+      if (typeof previous?.cleanup === 'function') previous.cleanup()
+      const cleanup = effect()
+      sandbox.effects[index] = { deps, cleanup }
+    },
     useRef: (value) => ({ current: value }),
     useCallback: (callback) => callback,
     useMemo: (factory) => factory(),
@@ -93,12 +131,13 @@ test('loader registers the published plugin id', () => {
 })
 
 test('apply registers slots without throwing', () => {
-  const registration = createSandbox().registration
-  const plugin = registration.factory(() => fakeReact())
+  const sandbox = createSandbox()
+  const plugin = sandbox.registration.factory(() => fakeReact())
   const { ctx, registered } = context()
   assert.equal(typeof plugin.apply, 'function')
   plugin.apply(ctx)
   assert.ok(registered.length > 0)
+  assert.equal(sandbox.observer.disconnected, false)
 })
 
 test('source keeps the build id placeholder', () => {
@@ -158,4 +197,95 @@ test('branchChildrenOf groups title-prefixed children and skips subagents', () =
   const ids = ['p', 'a', 'b', 'c', 'd']
   const children = Array.from(api.branchChildrenOf(ids, byId, 'p'))
   assert.deepEqual(children, ['a'])
+})
+
+
+function renderFold(sandbox) {
+  sandbox.fold ??= sandbox.__DSBA_TEST__.createBranchFold({})
+  sandbox.hookIndex = 0
+  sandbox.fold.Controller({
+    useSessions: (selector) => selector({ ids: [], byId: {} }),
+    useWorkspaces: () => [],
+  })
+}
+
+test('fork prehide conceals a new row before childId is available and keeps it afterwards', () => {
+  const api = createSandbox(true).__DSBA_TEST__
+  const pending = api.prehide.begin()
+  api.prehide.observe('child-before-return')
+  assert.equal(api.prehide.has('child-before-return'), true)
+  assert.ok(api.prehide.css().includes('[data-row-key="session:child-before-return"]{display:none!important}'))
+  api.prehide.finish(pending, 'child-before-return')
+  assert.equal(api.prehide.has('child-before-return'), true)
+  api.prehide.observe('ordinary-new-session')
+  assert.equal(api.prehide.has('ordinary-new-session'), false)
+})
+
+test('fork prehide releases speculative rows when fork fails', () => {
+  const api = createSandbox(true).__DSBA_TEST__
+  const pending = api.prehide.begin()
+  api.prehide.observe('not-a-child')
+  assert.equal(api.prehide.has('not-a-child'), true)
+  api.prehide.finish(pending)
+  assert.equal(api.prehide.has('not-a-child'), false)
+  assert.equal(api.prehide.css(), '')
+})
+
+test('fold sync takes over prehidden session ids', () => {
+  const sandbox = createSandbox(true)
+  const api = sandbox.__DSBA_TEST__
+  const pending = api.prehide.begin()
+  api.prehide.observe('child-handoff')
+  api.prehide.finish(pending, 'child-handoff')
+  renderFold(sandbox)
+  assert.ok(sandbox.styles.get('dsba-fold-hide').textContent.includes('session:child-handoff'))
+})
+
+test('session additions sync immediately while internal fold changes remain throttled', async () => {
+  const sandbox = createSandbox(true)
+  renderFold(sandbox)
+  const observer = sandbox.observer
+  renderFold(sandbox)
+  assert.equal(sandbox.observer, observer)
+  assert.equal(observer.disconnected, false)
+  const writes = () => sandbox.styleWrites.filter((write) => write.id === 'dsba-fold-hide').length
+  const initialWrites = writes()
+  const row = new sandbox.Element()
+  row.matches = (selector) => selector === '[data-row-key^="session:"]'
+  row.querySelector = () => null
+  row.querySelectorAll = () => []
+  row.getAttribute = () => 'session:new-row'
+  sandbox.observer.callback([{ addedNodes: [row], removedNodes: [] }])
+  assert.equal(writes(), initialWrites + 1)
+
+  const internal = new sandbox.Element()
+  internal.matches = (selector) => selector.includes('.dsba-fold-list')
+  internal.querySelector = () => null
+  internal.querySelectorAll = () => []
+  sandbox.observer.callback([{ addedNodes: [internal], removedNodes: [] }])
+  assert.equal(writes(), initialWrites + 1)
+  await new Promise((resolve) => setTimeout(resolve, 160))
+  assert.equal(writes(), initialWrites + 2)
+})
+
+
+test('a session row after an internal node in the same mutation batch is not skipped', () => {
+  const sandbox = createSandbox(true)
+  const api = sandbox.__DSBA_TEST__
+  const pending = api.prehide.begin()
+  renderFold(sandbox)
+  const initialWrites = sandbox.styleWrites.filter((write) => write.id === 'dsba-fold-hide').length
+  const internal = new sandbox.Element()
+  internal.matches = (selector) => selector.includes('.dsba-fold-list')
+  internal.querySelector = () => null
+  internal.querySelectorAll = () => []
+  const row = new sandbox.Element()
+  row.matches = (selector) => selector === '[data-row-key^="session:"]'
+  row.querySelector = () => null
+  row.querySelectorAll = () => []
+  row.getAttribute = () => 'session:after-internal'
+  sandbox.observer.callback([{ addedNodes: [internal, row], removedNodes: [] }])
+  assert.equal(api.prehide.has('after-internal'), true)
+  assert.equal(sandbox.styleWrites.filter((write) => write.id === 'dsba-fold-hide').length, initialWrites + 1)
+  api.prehide.finish(pending, 'after-internal')
 })

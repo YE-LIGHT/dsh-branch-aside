@@ -165,6 +165,8 @@ window.__ModuleLoader__.load({
     }
 
     const prehiddenIds = new Set()
+    const speculativeIds = new Set()
+    const pendingForks = new Set()
 
     function escapeAttribute(value) {
       return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
@@ -189,21 +191,66 @@ window.__ModuleLoader__.load({
       writePrehideStyles()
     }
 
+    function beginForkPrehide() {
+      const knownIds = new Set()
+      if (typeof document !== 'undefined') {
+        for (const row of document.querySelectorAll('[data-row-key^="session:"]')) {
+          knownIds.add(row.getAttribute('data-row-key').slice('session:'.length))
+        }
+      }
+      const pending = { knownIds }
+      pendingForks.add(pending)
+      return pending
+    }
+
+    function prehideForkSession(id) {
+      if (typeof id !== 'string' || id === '') return
+      for (const pending of pendingForks) {
+        if (pending.knownIds.has(id)) continue
+        speculativeIds.add(id)
+        concealSession(id)
+        return
+      }
+    }
+
+    function finishForkPrehide(pending, childId) {
+      if (!pendingForks.delete(pending)) return
+      if (typeof childId === 'string' && childId !== '') {
+        speculativeIds.delete(childId)
+        concealSession(childId)
+      }
+      let changed = false
+      for (const id of speculativeIds) {
+        let waiting = false
+        for (const other of pendingForks) {
+          if (!other.knownIds.has(id)) { waiting = true; break }
+        }
+        if (waiting) continue
+        speculativeIds.delete(id)
+        prehiddenIds.delete(id)
+        changed = true
+      }
+      if (changed) writePrehideStyles()
+    }
+
         /** Create one branch at the given boundary and reveal it beside the main chat. */
     async function openBranch(ctx, sessionId, atSeq) {
+      const pending = beginForkPrehide()
+      let childId
       try {
-        const childId = await ctx.sessions.fork({
+        childId = await ctx.sessions.fork({
           sessionId,
           ...(atSeq === undefined ? {} : { atSeq }),
         })
         try { localStorage.setItem('dsba.parent.' + childId, sessionId) } catch { /* ignore */ }
-        concealSession(childId)
+        finishForkPrehide(pending, childId)
         sidebarRightService(ctx).openResource(
           addressOf({ childSessionId: childId, parentSessionId: sessionId, atSeq }),
           { kind: KIND },
         )
         return childId
       } catch (error) {
+        finishForkPrehide(pending, childId)
         console.error('[dsh-branch-aside] fork failed', error)
         throw error
       }
@@ -898,6 +945,44 @@ window.__ModuleLoader__.load({
         }
       }
 
+      function ensureObserver() {
+        if (observer !== null || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return
+        const isRelevant = (node) => {
+          if (!(node instanceof Element)) return false
+          if (node.matches('[data-row-key^="session:"], .dsba-fold-wrap, .dsba-fold-toggle, .dsba-fold-list')) return true
+          return node.querySelector('[data-row-key^="session:"], .dsba-fold-wrap, .dsba-fold-toggle, .dsba-fold-list') !== null
+        }
+        const sessionRows = (node) => {
+          if (!(node instanceof Element)) return []
+          if (node.matches('[data-row-key^="session:"]')) return [node]
+          return Array.from(node.querySelectorAll('[data-row-key^="session:"]'))
+        }
+        observer = new MutationObserver((records) => {
+          let immediate = false
+          let throttled = false
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              const added = sessionRows(node)
+              if (added.length > 0) {
+                for (const row of added) {
+                  prehideForkSession(row.getAttribute('data-row-key').slice('session:'.length))
+                }
+                immediate = true
+              } else if (isRelevant(node)) {
+                throttled = true
+              }
+            }
+            for (const node of record.removedNodes) if (isRelevant(node)) throttled = true
+          }
+          if (immediate) {
+            if (!applying) sync()
+          } else if (throttled) {
+            schedule()
+          }
+        })
+        observer.observe(document, { childList: true, subtree: true })
+      }
+
       function Controller(props) {
         const { useSessions, useWorkspaces } = props
         const ids = useSessions((snapshot) => snapshot.ids)
@@ -955,32 +1040,6 @@ window.__ModuleLoader__.load({
           state.byId = byId
           state.archived = new Set(Array.isArray(archivedIds) ? archivedIds : [])
           sync()
-          if (observer === null && typeof MutationObserver !== 'undefined') {
-            const isRelevant = (node) => {
-              if (!(node instanceof Element)) return false
-              if (node.matches('[data-row-key^="session:"], .dsba-fold-wrap, .dsba-fold-toggle, .dsba-fold-list')) return true
-              return node.querySelector('[data-row-key^="session:"], .dsba-fold-wrap, .dsba-fold-toggle, .dsba-fold-list') !== null
-            }
-            const isSessionRow = (node) => node instanceof Element
-              && (node.matches('[data-row-key^="session:"]') || node.querySelector('[data-row-key^="session:"]') !== null)
-            observer = new MutationObserver((records) => {
-              for (const record of records) {
-                for (const node of record.addedNodes) {
-                  if (isSessionRow(node)) {
-                    if (!applying) sync()
-                    return
-                  }
-                  if (isRelevant(node)) { schedule(); return }
-                }
-                for (const node of record.removedNodes) if (isRelevant(node)) { schedule(); return }
-              }
-            })
-            const container = document.querySelector('[data-sidebar-list-area]')
-            if (container !== null) observer.observe(container, { childList: true, subtree: true })
-          }
-          return () => {
-            if (observer !== null) { observer.disconnect(); observer = null }
-          }
         }, [ids, byId, archivedIds])
         return null
       }
@@ -998,6 +1057,7 @@ window.__ModuleLoader__.load({
         })
       }
 
+      ensureObserver()
       return { Controller, open: openFor }
     }
 
@@ -1120,7 +1180,20 @@ window.__ModuleLoader__.load({
     }
 
     if (globalThis.__DSBA_TEST_HOOKS__ === true) {
-      globalThis.__DSBA_TEST__ = { parseAddress, addressOf, descendants, branchChildrenOf }
+      globalThis.__DSBA_TEST__ = {
+        parseAddress,
+        addressOf,
+        descendants,
+        branchChildrenOf,
+        createBranchFold,
+        prehide: {
+          begin: beginForkPrehide,
+          observe: prehideForkSession,
+          finish: finishForkPrehide,
+          has: (id) => prehiddenIds.has(id),
+          css: () => document.getElementById('dsba-prehide')?.textContent ?? '',
+        },
+      }
     }
 
     return {
