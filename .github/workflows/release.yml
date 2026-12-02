@@ -47,10 +47,10 @@ jobs:
           mkdir -p dist
           tar -czf "dist/dsh-branch-aside-${GITHUB_REF_NAME}.tar.gz" \
             client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
-          tar -czf "dist/dsh-branch-aside-${GITHUB_REF_NAME}.tgz" \
-            client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
           zip -qr "dist/dsh-branch-aside-${GITHUB_REF_NAME}.zip" \
             client.js index.js cordis.patch.yml package.json README.md CHANGELOG.md LICENSE icon.png locale
+          npm pack --pack-destination dist
+          mv "dist/dsh-branch-aside-${GITHUB_REF_NAME#v}.tgz" "dist/dsh-branch-aside-${GITHUB_REF_NAME}.tgz"
           cd dist
           sha256sum * > SHA256SUMS
       - name: Attest build provenance
