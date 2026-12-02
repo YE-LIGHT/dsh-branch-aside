@@ -124,7 +124,7 @@ Release 附件（tar.gz / zip / SHA256SUMS）可验证：
 
 ```bash
 sha256sum -c SHA256SUMS
-gh attestation verify dsh-branch-aside-v0.3.0.tar.gz -R YE-LIGHT/dsh-branch-aside
+gh attestation verify dsh-branch-aside-v0.3.1.tar.gz -R YE-LIGHT/dsh-branch-aside
 ```
 
 SBOM 位于仓库根目录 `sbom.cdx.json`（CycloneDX 1.5）。
