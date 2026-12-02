@@ -164,6 +164,31 @@ window.__ModuleLoader__.load({
       return params === undefined ? t(key) : t(key, params)
     }
 
+    const prehiddenIds = new Set()
+
+    function escapeAttribute(value) {
+      return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    }
+
+    function writePrehideStyles() {
+      if (typeof document === 'undefined') return
+      let style = document.getElementById('dsba-prehide')
+      if (style === null) {
+        style = document.createElement('style')
+        style.id = 'dsba-prehide'
+        document.head.appendChild(style)
+      }
+      style.textContent = Array.from(prehiddenIds)
+        .map((id) => `[data-row-key="session:${escapeAttribute(id)}"]{display:none!important}`)
+        .join('\n')
+    }
+
+    function concealSession(id) {
+      if (typeof id !== 'string' || id === '') return
+      prehiddenIds.add(id)
+      writePrehideStyles()
+    }
+
         /** Create one branch at the given boundary and reveal it beside the main chat. */
     async function openBranch(ctx, sessionId, atSeq) {
       try {
@@ -172,6 +197,7 @@ window.__ModuleLoader__.load({
           ...(atSeq === undefined ? {} : { atSeq }),
         })
         try { localStorage.setItem('dsba.parent.' + childId, sessionId) } catch { /* ignore */ }
+        concealSession(childId)
         sidebarRightService(ctx).openResource(
           addressOf({ childSessionId: childId, parentSessionId: sessionId, atSeq }),
           { kind: KIND },
@@ -818,7 +844,7 @@ window.__ModuleLoader__.load({
             const parentId = wrap.dataset.dsbaFoldWrap
             if (parentId === undefined || !roots.has(parentId)) wrap.remove()
           }
-          const hiddenIds = []
+          const hiddenIds = Array.from(prehiddenIds)
           for (const parentId of roots) {
             const items = descendants(parentId, map)
             const row = rows.get(parentId)
@@ -935,9 +961,17 @@ window.__ModuleLoader__.load({
               if (node.matches('[data-row-key^="session:"], .dsba-fold-wrap, .dsba-fold-toggle, .dsba-fold-list')) return true
               return node.querySelector('[data-row-key^="session:"], .dsba-fold-wrap, .dsba-fold-toggle, .dsba-fold-list') !== null
             }
+            const isSessionRow = (node) => node instanceof Element
+              && (node.matches('[data-row-key^="session:"]') || node.querySelector('[data-row-key^="session:"]') !== null)
             observer = new MutationObserver((records) => {
               for (const record of records) {
-                for (const node of record.addedNodes) if (isRelevant(node)) { schedule(); return }
+                for (const node of record.addedNodes) {
+                  if (isSessionRow(node)) {
+                    if (!applying) sync()
+                    return
+                  }
+                  if (isRelevant(node)) { schedule(); return }
+                }
                 for (const node of record.removedNodes) if (isRelevant(node)) { schedule(); return }
               }
             })
