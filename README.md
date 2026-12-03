@@ -9,6 +9,7 @@
 [![CI](https://github.com/YE-LIGHT/dsh-branch-aside/actions/workflows/ci.yml/badge.svg)](https://github.com/YE-LIGHT/dsh-branch-aside/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/YE-LIGHT/dsh-branch-aside)](https://github.com/YE-LIGHT/dsh-branch-aside/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![npm](https://img.shields.io/npm/v/dsh-branch-aside)](https://www.npmjs.com/package/dsh-branch-aside)
 ![DSH](https://img.shields.io/badge/DeepSeek%20Harness-0.2.2%2B-4b6bfb)
 
 </div>
@@ -33,9 +34,13 @@
 
 ## 安装
 
-要求 DSH **0.2.2 及以上**，桌面端。npm / 插件市场发布尚未开放，目前以 GitHub Release 与本地目录安装为主。
+要求 DSH **0.2.2 及以上**，桌面端。已发布到 npm：包名 **`dsh-branch-aside`**（最新版本见上方 npm 徽章），也可以从 GitHub Release 或源码安装。
 
-### 从 Release 安装（推荐）
+### 从 npm 安装（推荐）
+
+在 DSH 的插件管理器里按包名安装 `dsh-branch-aside`（宿主会从 npm 拉取并加载）；也可以在任意目录 `npm install dsh-branch-aside` 拿到包内容，再把目录交给插件管理器。
+
+### 从 Release 安装
 
 1. 打开 [Releases](https://github.com/YE-LIGHT/dsh-branch-aside/releases)，下载 `dsh-branch-aside-vX.Y.Z.tar.gz`（Windows 也可选 `.zip`）；
 2. 让DSH帮你装就行。
