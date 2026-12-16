@@ -406,6 +406,7 @@ window.__ModuleLoader__.load({
     }
 
     const FOLD_CSS = `
+      .dsba-fold-row-hidden{display:none!important}
       .dsba-fold-toggle{display:inline-flex;align-items:center;justify-content:center;align-self:center;vertical-align:middle;width:24px;height:24px;padding:0;margin:0 1px 0 0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a94a6);font-size:16px;line-height:1;cursor:pointer;flex:none;transition:background .15s ease}
       .dsba-fold-toggle:hover{background:var(--dsw-alias-bg-hover,#f3f6fa);color:var(--dsw-alias-label-secondary,#5b6573)}
       .dsba-fold-toggle .dsba-fold-chev{display:block;width:16px;height:16px;transform-origin:50% 50%;transition:transform .18s ease}
@@ -422,14 +423,14 @@ window.__ModuleLoader__.load({
       .dsba-fold-tool:disabled{opacity:.4;cursor:default}
       .dsba-fold-count{margin-left:auto;padding-left:6px;font-size:10px;color:var(--dsw-alias-label-tertiary,#8a94a6);white-space:nowrap}
       .dsba-fold-status{color:#c0392b;font-size:10px;margin-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
-      .dsba-fold-item{display:flex;align-items:center;gap:6px;width:100%;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#5b6573);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+      .dsba-fold-item{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-width:0;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#5b6573);font:inherit;font-size:12px;text-align:left;cursor:pointer}
       .dsba-fold-item:hover{background:var(--dsw-alias-bg-hover,#f3f6fa)}
       .dsba-fold-item[data-active="1"]{background:var(--dsw-alias-bg-active,#eaf1f8)}
       .dsba-fold-item[data-indent="1"]{padding-left:20px}
       .dsba-fold-item[data-indent="2"]{padding-left:32px}
       .dsba-fold-dot{width:6px;height:6px;border-radius:50%;background:#7fc4ff;flex:none}
       .dsba-fold-dot[data-archived="1"]{background:#c3ccd8}
-      .dsba-fold-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dsba-fold-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .dsba-fold-tag{margin-left:auto;font-size:10px;color:var(--dsw-alias-label-tertiary,#8a94a6);flex:none}
       .dsba-fold-item[data-new="1"]{animation:dsba-item-in .18s ease both}
       @keyframes dsba-item-in{from{opacity:0}to{opacity:1}}
@@ -446,6 +447,8 @@ window.__ModuleLoader__.load({
 
     /** Fold fork children under the parent row: toggle lives on the row, list below it. */
     function createBranchFold(ctx) {
+      // Service handle used by the DOM event handlers below.
+      const uiWorkspace = ctx.uiWorkspace
       const state = { ids: [], byId: {}, archived: new Set() }
       const selections = new Map()
       const selectionMode = new Set()
@@ -517,6 +520,14 @@ window.__ModuleLoader__.load({
         style.textContent = hiddenIds.length === 0
           ? ''
           : hiddenIds.map((id) => `[data-row-key="session:${id}"]{display:none!important}`).join('\n')
+        // Also mark rows with a class: the 0.3.0 list's exit animation clones
+        // row nodes (dropping data-row-key) and a plain attribute rule would
+        // let those ghost clones show up.
+        const hidden = new Set(hiddenIds)
+        for (const el of Array.from(document.querySelectorAll('[data-row-key^="session:"]'))) {
+          const id = (el.getAttribute('data-row-key') ?? '').slice('session:'.length)
+          el.classList.toggle('dsba-fold-row-hidden', hidden.has(id))
+        }
       }
 
       function resolveParent(id) {
@@ -688,8 +699,8 @@ window.__ModuleLoader__.load({
         let failed = ''
         for (const id of ids) {
           try {
-            if (act === 'archive') await ctx.uiWorkspace.archiveSession(id, { stopActivity: true })
-            else await ctx.uiWorkspace.unarchiveSession(id)
+            if (act === 'archive') await uiWorkspace.archiveSession(id, { stopActivity: true })
+            else await uiWorkspace.unarchiveSession(id)
           } catch (error) {
             failed = error && error.message ? String(error.message) : String(error)
             console.warn('[dsh-branch-aside] ' + act + ' branch failed', error)
@@ -714,7 +725,9 @@ window.__ModuleLoader__.load({
           element.dataset.id = item.id
           if (previousIds.size > 0 && !previousIds.has(item.id)) element.dataset.new = '1'
           if ((row?.retainedBy?.mainView ?? 0) > 0) element.dataset.active = '1'
-          if (item.depth > 0) element.dataset.indent = String(Math.min(item.depth, 2))
+          // Keep all folded sessions on one alignment: official forks nest under
+          // the forked branch while plugin branches hang off the root, so using
+          // depth as indentation makes the two sets look ragged.
           let checkbox = null
           if (selectionMode.has(parentId)) {
             checkbox = document.createElement('input')
@@ -760,7 +773,9 @@ window.__ModuleLoader__.load({
             if (event.target instanceof Element && event.target.closest('.dsba-fold-archive') !== null) return
             event.preventDefault()
             event.stopPropagation()
-            try { ctx.uiWorkspace.openSession(item.id) } catch (error) {
+            try {
+              uiWorkspace.openSession(item.id)
+            } catch (error) {
               console.warn('[dsh-branch-aside] open branch from fold failed', error)
             }
           })
@@ -805,6 +820,17 @@ window.__ModuleLoader__.load({
           if (key.startsWith('session:')) rows.set(key.slice('session:'.length), element)
         }
         const map = childMap()
+        // The host now computes display order (recency, manual order, pinned
+        // first). Follow the DOM order of the rendered rows so the folded list
+        // matches what the host actually shows.
+        const domOrder = new Map(Array.from(rows.keys()).map((id, index) => [id, index]))
+        for (const children of map.values()) {
+          children.sort((a, b) => {
+            const ia = domOrder.get(a)
+            const ib = domOrder.get(b)
+            return (ia === undefined ? Number.MAX_SAFE_INTEGER : ia) - (ib === undefined ? Number.MAX_SAFE_INTEGER : ib)
+          })
+        }
         const roots = new Set()
         for (const parentId of map.keys()) if (rows.has(parentId)) roots.add(parentId)
 
@@ -899,12 +925,12 @@ window.__ModuleLoader__.load({
             for (const item of items) hiddenIds.push(item.id)
             const sig = signatureOf(items, parentId)
             let wrap = wraps.get(parentId) ?? null
-            if (wrap !== null && wrap.dataset.version !== '8') { wrap.remove(); wrap = null }
+            if (wrap !== null && wrap.dataset.version !== '9') { wrap.remove(); wrap = null }
             if (wrap === null) {
               wrap = document.createElement('div')
               wrap.className = 'dsba-fold-wrap'
               wrap.dataset.dsbaFoldWrap = parentId
-              wrap.dataset.version = '8'
+              wrap.dataset.version = '9'
               wrap.dataset.open = '0'
               const inner = document.createElement('div')
               inner.className = 'dsba-fold-inner'
@@ -1002,9 +1028,9 @@ window.__ModuleLoader__.load({
               const id = itemEl === null ? undefined : itemEl.dataset.id
               if (id !== undefined) {
                 if ((itemEl !== null && itemEl.dataset.archived === '1') || archiveButton.classList.contains('dsba-fold-unarchive')) {
-                  void ctx.uiWorkspace.unarchiveSession(id).catch((error) => { console.warn('[dsh-branch-aside] item unarchive failed', error) })
+                  void uiWorkspace.unarchiveSession(id).catch((error) => { console.warn('[dsh-branch-aside] item unarchive failed', error) })
                 } else {
-                  void ctx.uiWorkspace.archiveSession(id, { stopActivity: true }).catch((error) => { console.warn('[dsh-branch-aside] item archive failed', error) })
+                  void uiWorkspace.archiveSession(id, { stopActivity: true }).catch((error) => { console.warn('[dsh-branch-aside] item archive failed', error) })
                 }
               }
               return
@@ -1016,10 +1042,22 @@ window.__ModuleLoader__.load({
               void handleToolClick(toolButton)
               return
             }
+            // Keep pointer gestures inside our custom list from arming the
+            // host's AnimatedRows FLIP (it listens on pointerdown capture), so
+            // opening a folded session does not animate the rows around it.
+            if (event.type !== 'click' && target.closest('.dsba-fold-wrap') !== null) {
+              event.stopImmediatePropagation()
+              return
+            }
             const toggleButton = target.closest('.dsba-fold-toggle')
             if (toggleButton !== null) {
               event.stopImmediatePropagation()
-              if (event.type !== 'click') return
+              if (event.type !== 'click') {
+                // Keep the host row from starting a drag/reorder when the
+                // pointer goes down on our toggle.
+                if (event.type === 'pointerdown' || event.type === 'mousedown') event.preventDefault()
+                return
+              }
               event.preventDefault()
               const parentId = toggleButton.dataset.parent
               if (typeof parentId === 'string' && parentId !== '') toggle(parentId)
@@ -1090,7 +1128,7 @@ window.__ModuleLoader__.load({
 
     function createBranchConversation() {
       return function BranchConversation(props) {
-        const { sessionId, useSession, useConversation, useSessions, renderFactorySlot } = props
+        const { sessionId, useSession, useConversation, useSessions, renderFactorySlot, openWorkspace } = props
         const session = useSession((value) => value)
         const conversation = useConversation((value) => value)
         const active = conversation.activeTargets.size > 0
@@ -1102,13 +1140,17 @@ window.__ModuleLoader__.load({
         const hero = shellPhase === 'blank' && (session.openState === 'open' || summaryBlank === true)
         const phase = settling ? 'settling' : hero ? 'hero' : 'active'
         return h(React.Fragment, null,
-          renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero }, {
+          renderFactorySlot('conversation.content', {
+            variant: 'embedded', phase, hero,
+            ...(typeof openWorkspace === 'function' ? { onWorkspaceSelected: openWorkspace } : {}),
+          }, {
             slots: { views: FixedChatConversationView },
           }))
       }
     }
 
     function createBranchTab(ctx) {
+      const uiWorkspace = ctx.uiWorkspace
       return function BranchTab(props) {
         const { useResource, useTabInfo, SessionProvider, renderSlot, t } = props
         const { tab } = useTabInfo()
@@ -1124,7 +1166,7 @@ window.__ModuleLoader__.load({
           if (busy) return
           setBusy(true)
           setFailed(false)
-          Promise.resolve(ctx.uiWorkspace.archiveSession(value.childSessionId))
+          Promise.resolve(uiWorkspace.archiveSession(value.childSessionId))
             .then(() => {
               try {
                 sidebarRightService(ctx)?.close(tab.id)
@@ -1168,7 +1210,13 @@ window.__ModuleLoader__.load({
           const meta = parseAddress(address)
           if (meta === undefined) throw new Error('dsh-branch-aside: invalid branch address "' + address + '"')
           if (signal.aborted) return
-          const reference = sessions.retain(meta.childSessionId, { source: SESSION_SOURCE, signal })
+          // DSH 0.3.0+: conversation event streams only attach when the retain
+          // request carries the conversation facet.
+          const reference = sessions.retain(meta.childSessionId, {
+            source: SESSION_SOURCE,
+            facets: { conversation: true },
+            signal,
+          })
           try {
             yield { ok: true, value: { ...meta, reference } }
             await waitForAbort(signal)
@@ -1202,6 +1250,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'sessions', 'locale', 'sidebarRight', 'uiWorkspace'],
       apply(ctx) {
         console.info('[dsh-branch-aside] client apply')
+        const uiWorkspace = ctx.uiWorkspace
 
         ctx.effect(() => ctx.locale.register(NS, {
           zh, en, ja: en, es: en, fr: en, de: en, ru: en, pt: en,
@@ -1231,7 +1280,15 @@ window.__ModuleLoader__.load({
               name: 'sidebar.right.pane.tab',
               key: TAB_ID,
               locale: NS,
-              children: { [CONVERSATION_SLOT]: { kind: 'single', scope: 'session' } },
+              children: {
+                [CONVERSATION_SLOT]: {
+                  kind: 'single',
+                  scope: 'session',
+                  inject: {
+                    openWorkspace: (workspaceId, adopt) => uiWorkspace.openWorkspace(workspaceId, adopt),
+                  },
+                },
+              },
             }, BranchTab))
 
             const BranchConversation = createBranchConversation()
@@ -1286,4 +1343,3 @@ window.__ModuleLoader__.load({
     }
   },
 })
-
