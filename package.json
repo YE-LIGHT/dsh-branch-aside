@@ -1,6 +1,6 @@
 {
   "name": "dsh-branch-aside",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Open a forked child session in the right sidebar while the main chat keeps advancing.",
   "type": "module",
   "license": "MIT",
